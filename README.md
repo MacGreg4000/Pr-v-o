@@ -55,9 +55,17 @@ node scripts/init-env.mjs nas https://preveo.exemple.test
 ```
 
 1. Dans `.env.nas`, remplacer `ORGANIZATION_NAME`, `ADMIN_NAME` et `ADMIN_EMAIL` **avant** le premier démarrage : ils ne sont lus qu'une fois.
-2. Copier le dossier sur le NAS, sans `node_modules` ni `.env`, et renommer `.env.nas` en `.env`.
+2. Sur le NAS, cloner le dépôt, puis y copier `.env.nas` sous le nom `.env`. Ce fichier n'est jamais dans Git.
 3. Sur le NAS, dans ce dossier : `docker compose up -d --build --wait`.
 4. Diriger le proxy https du NAS vers `http://localhost:8092`.
+
+**Mettre à jour**, dans le même dossier, après une sauvegarde de la base :
+
+```bash
+git pull --ff-only && docker compose up -d --build --wait
+```
+
+Les données et `.env` sont conservés ; les migrations de la base s'appliquent seules.
 
 `PUBLIC_URL` doit être l'adresse réellement ouverte, sinon les connexions sont refusées. À l'essai sur le réseau local, `http://adresse-ip:8092` fonctionne, mais les mots de passe circulent alors en clair et l'app ne s'installe pas sur un téléphone. Ne pas ouvrir le port 8092 sur la box.
 
