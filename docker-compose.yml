@@ -28,6 +28,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SEED_DEMO: ${SEED_DEMO:-false}
+      ADMIN_CODE_REQUIRED: ${ADMIN_CODE_REQUIRED:-true}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Prévéo <no-reply@exemple.test>}
       MEDIA_DIR: /data/media

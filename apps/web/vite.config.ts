@@ -18,5 +18,7 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api/], globIgnores: ['**/pdf-*.js'], runtimeCaching: [] },
     }),
   ],
+  // Les polices restent des fichiers : la politique de sécurité refuse les polices incluses dans le CSS.
+  build: { assetsInlineLimit: 0 },
   server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3000' } },
 });

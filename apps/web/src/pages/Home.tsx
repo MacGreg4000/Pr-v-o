@@ -1,7 +1,8 @@
 import type { Member, Person, Site, Teams } from '@preveo/shared';
-import { Avatar, Badge, Icon, PageHead, Panel } from '@preveo/ui';
+import { Avatar, Icon, PageHead, Panel } from '@preveo/ui';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Art, Building } from '../lib/Art.tsx';
 import { useResource } from '../lib/hooks.ts';
 import { useReady } from '../lib/session.tsx';
 import { managedBy } from '../lib/tree.ts';
@@ -12,7 +13,7 @@ export function Home() {
   const today = new Date().toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <>
-      <PageHead title={t('home.hello', { name: me.user.fullName.split(' ')[0] })} sub={today.charAt(0).toUpperCase() + today.slice(1)} />
+      <PageHead art={<Art scene="home" />} title={t('home.hello', { name: me.user.fullName.split(' ')[0] })} sub={today.charAt(0).toUpperCase() + today.slice(1)} />
       {me.role === 'admin' && <Setup />}
       <Overview />
     </>
@@ -36,18 +37,16 @@ function Setup() {
   const done = steps.filter((s) => s.done).length;
   const ready = done === steps.length;
   return (
-    <section className="panel setup">
+    <section className="setup">
       <div><h2>{t(ready ? 'home.ready' : 'home.setup')}</h2><p className="muted">{ready ? t('home.readySub') : t('home.progress', { done, total: steps.length })}</p></div>
-      {!ready && <>
-        <div className="progress"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      {!ready &&
         <div className="todo">{steps.map((s) => (
           <Link key={s.key} to={s.to} data-done={s.done}>
-            <span className="mark">{s.done && <Icon name="check" size={18} />}</span>
+            <span className="mark">{s.done ? <Icon name="check" size={22} /> : <Icon name="arrow" size={22} />}</span>
             <span className="text"><strong>{t(`home.${s.key}`)}</strong><span className="muted">{t(`home.${s.key}Sub`)}</span></span>
             <span>{t(s.done ? 'home.done' : 'home.todo')}</span>
           </Link>
-        ))}</div>
-      </>}
+        ))}</div>}
     </section>
   );
 }
@@ -64,9 +63,9 @@ function Overview() {
   if (!sites || !teams) return <p className="muted">{t('common.loading')}</p>;
   const people = managedBy(teams, me.user.id);
   return (
-    <div className="grid">
-      <Panel title={t('home.sites')}>{sites.length ? <ul className="people">{sites.map((s) => <li key={s.id} className="row"><Icon name="site" /><strong>{s.name}</strong><Badge>{t(`sites.types.${s.siteType}`)}</Badge></li>)}</ul> : <p className="muted">{t(me.role === 'admin' ? 'sites.empty' : 'home.noSite')}</p>}</Panel>
+    <>
+      <Panel title={t('home.sites')}>{sites.length ? <ul className="places">{sites.map((s) => <li key={s.id}><Link to="/sites"><Building type={s.siteType} /><strong>{s.name}</strong><span>{t(`sites.types.${s.siteType}`)}</span></Link></li>)}</ul> : <p className="muted">{t(me.role === 'admin' ? 'sites.empty' : 'home.noSite')}</p>}</Panel>
       <Panel title={t('home.team2')} sub={people.length ? t('home.managed') : undefined}>{people.length ? <ul className="people">{people.map((p) => <li key={p.userId}><PersonLine person={p} sub={p.jobTitle ?? teams.units.find((u) => u.managerUserId === p.userId)?.name} /></li>)}</ul> : <p className="muted">{t('home.noTeam')}</p>}</Panel>
-    </div>
+    </>
   );
 }

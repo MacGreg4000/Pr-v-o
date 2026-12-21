@@ -18,7 +18,7 @@ import { diskStorage } from '../src/lib/storage.ts';
 
 const ORIGIN = 'http://localhost:8088';
 const PASSWORD = 'phrase-de-test-2027';
-const config: Config = { dev: true, port: 0, origin: ORIGIN, secureCookie: false, databaseUrl: '', key: Buffer.alloc(32, 7), mediaDir: '', smtpUrl: null, mailFrom: 'x' };
+const config: Config = { adminCodeRequired: true, dev: true, port: 0, origin: ORIGIN, secureCookie: false, databaseUrl: '', key: Buffer.alloc(32, 7), mediaDir: '', smtpUrl: null, mailFrom: 'x' };
 const mails: Mail[] = [];
 let app: FastifyInstance;
 let conn: ReturnType<typeof connect>;
@@ -362,4 +362,21 @@ describe('hiérarchie', () => {
     expect(t.people.find((p) => p.userId === id)).toMatchObject({ unitId: prod, jobTitle: 'Chef' });
     expect(t.people.filter((p) => p.userId === id)).toHaveLength(1);
   });
+});
+
+test('code facultatif pour les administrateurs, si le réglage le permet', async () => {
+  const { client } = await invite('essai@exemple.test', 'admin');
+  const target = { email: 'essai-2@exemple.test', fullName: 'Essai', role: 'reader', scope: 'all' };
+  expect((await client.get('/api/me')).body).toMatchObject({ codeMandatory: true, mfaSetupRequired: true });
+  expect((await client.call('POST', '/api/members', target)).code).toBe('mfa_setup_required');
+  config.adminCodeRequired = false;
+  try {
+    expect((await client.get('/api/me')).body).toMatchObject({ codeMandatory: false, mfaSetupRequired: false });
+    expect((await client.call('POST', '/api/members', target)).status).toBe(200);
+    // Un code activé reste demandé, mais peut être retiré.
+    await client.loginWithCode();
+    expect((await client.login()).code).toBe('code_required');
+    expect((await client.call('POST', '/api/me/totp/disable', { code: await client.freshCode() })).status).toBe(200);
+    expect((await client.login()).status).toBe(200);
+  } finally { config.adminCodeRequired = true; }
 });

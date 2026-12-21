@@ -20,7 +20,7 @@ RÈGLES
    psychosocial individuel.
 6. N'invente ni URL légale, ni article, ni échéance. Une règle marquée 📄 ou ⚠️ dans la
    checklist ne génère rien automatiquement.
-7. Reprends le design et la logique de BTP-Report Visite (AppBTP/visite-chantier), sans modifier ce projet.
+7. Reprends la logique (pas le design, voir D41) de BTP-Report Visite (AppBTP/visite-chantier), sans modifier ce projet.
 8. Aucun texte d'interface en dur : tout passe par i18n.
 9. À la fin de chaque étape : lance les vérifications, montre la sortie, commit
    « etape-N: … », puis attends.
@@ -63,7 +63,7 @@ RÈGLES
 - Connexion, accueil vide par rôle (sélecteur d'entité seulement s'il y en a plusieurs), bandeau d'état.
 - File d'envoi, file de médias, déconnexion protégée, mode « Ordinateur partagé ».
 - Page de connexion : e-mail et mot de passe tapés, code, mot de passe oublié. Aucune liste de membres.
-- `packages/ui-tokens` et `packages/ui`, page `/design`, thèmes clair et sombre, lint qui refuse toute couleur en dur. Point de départ : design de BTP-Report.
+- `packages/ui-tokens` et `packages/ui`, page `/design`, thèmes clair et sombre, lint qui refuse toute couleur en dur. Direction : D41.
 - Vérifier : changer la couleur principale et le nom dans `brand.ts` change toute l'app et les PDF, sans autre modification.
 
 **Vérifier** sur un iPhone et un Android réels : mode avion, app tuée pendant une saisie, mise à jour avec données en attente, déconnexion avec données en attente, session révoquée.

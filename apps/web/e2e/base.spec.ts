@@ -23,7 +23,10 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
-const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const noOverflow = async (page: Page) => {
+  await expect(page.getByText('Chargement…')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+};
 
 test('de la première connexion aux exports', async ({ browser }) => {
   const { page, problems } = await open(browser);
@@ -55,7 +58,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
     await page.getByTestId('logo').setInputFiles('public/icon-512.png');
     await expect(page.locator('.logo-box img')).toBeVisible();
-    expect(await page.locator('.side img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.locator('.identity img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Vert' }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#1c6b45');
     await page.getByLabel('Numéro BCE').fill('0123456700');
@@ -98,6 +101,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByLabel('Rôle').selectOption('editor');
     await page.getByLabel('Accès').selectOption('assigned');
     await page.getByLabel('Atelier Nord').selectOption('write');
+    await shot(page, '14-dialogue');
     // Le serveur réclame un code récent : l'app le demande, puis reprend l'envoi sans rien perdre.
     await page.route('**/api/members', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 403, json: { error: { code: 'confirm_code_required' } } }) : route.fallback()), { times: 1 });
     await page.route('**/api/me/confirm', (route) => route.fulfill({ json: { ok: true } }), { times: 1 });
@@ -146,6 +150,9 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await guest.page.getByLabel('Nouveau mot de passe').fill('phrase-de-lina-2027');
     await guest.page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
     await guest.page.getByRole('button', { name: 'Aller à la connexion' }).click();
+    await expect(guest.page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+    await noOverflow(guest.page);
+    await shot(guest.page, '13-telephone-connexion');
     await signIn(guest.page, 'lina.t@exemple.test', 'phrase-de-lina-2027');
     await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
     await shot(guest.page, '08-telephone-accueil');
@@ -180,6 +187,17 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByText('Cet appareil')).toBeVisible();
     await noOverflow(page);
     await shot(page, '12-compte');
+    // Aucune largeur ne doit faire déborder un écran d'administrateur, qui a le menu le plus long.
+    for (const width of [360, 768, 900, 1100, 1920]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const [link, path] of [['Accueil', '/'], ['Équipes', '/equipes'], ['Sites', '/sites'], ['Membres', '/membres'], ['Entreprise', '/entreprise']] as const) {
+        await page.getByRole('link', { name: link, exact: true }).click();
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(page.locator('.page-head')).toBeVisible();
+        await noOverflow(page);
+        if (path === '/membres' || path === '/') await shot(page, `15-${width}${path.replace('/', '-')}`);
+      }
+    }
   });
   expect(problems).toEqual([]);
 });

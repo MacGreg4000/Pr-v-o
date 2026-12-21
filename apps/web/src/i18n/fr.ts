@@ -19,7 +19,7 @@ export const fr = {
     recoveryTitle: 'Vos codes de secours', recovery: "Chaque code sert une seule fois, si vous perdez votre téléphone. Ils ne seront plus jamais affichés.", kept: 'Je les ai mis en lieu sûr', qr: 'Code à scanner',
     confirmTitle: 'Confirmez que c\'est bien vous', confirm: 'Modifier des droits demande un code récent.',
   },
-  nav: { home: 'Accueil', teams: 'Équipes', sites: 'Sites', members: 'Membres', company: 'Entreprise', account: 'Mon compte', logout: 'Se déconnecter', main: 'Menu principal', organization: 'Entreprise affichée' },
+  nav: { home: 'Accueil', teams: 'Équipes', sites: 'Sites', members: 'Membres', company: 'Entreprise', account: 'Compte', logout: 'Se déconnecter', main: 'Menu principal', organization: 'Entreprise affichée' },
   roles: { admin: 'Administrateur', editor: 'Conseiller en prévention', contributor: 'Responsable', reader: 'Lecture seule' },
   roleHelp: { admin: 'Gère tout, y compris les membres et les paramètres.', editor: 'Crée visites, rapports et inventaires.', contributor: 'Lit les rapports et met à jour les actions qui lui sont confiées.', reader: 'Consulte sans rien modifier.' },
   home: {

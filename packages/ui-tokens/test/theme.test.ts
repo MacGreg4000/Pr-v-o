@@ -7,6 +7,9 @@ const lum = (h: string) => 0.2126 * channel(h, 1) + 0.7152 * channel(h, 3) + 0.0
 test('toutes les couleurs de marque portent un texte blanc lisible', () => {
   for (const c of [brand.color, ...brand.presets.map((p) => p.color)]) expect(1.05 / (lum(c) + 0.05), c).toBeGreaterThanOrEqual(4.5);
 });
+test('la couleur d\'action porte un texte foncé lisible', () => {
+  expect((lum(brand.accent) + 0.05) / (lum('#14161c') + 0.05)).toBeGreaterThanOrEqual(4.5);
+});
 test('changer la marque change le thème', () => {
   const v = themeVariables({ ...brand, color: '#123456', radius: 0, density: 0.5 });
   expect(v['--brand']).toBe('#123456');

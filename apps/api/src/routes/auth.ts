@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db, Tx } from '../db/client.ts';
 import { authTokens, sessions, users } from '../db/schema.ts';
-import { COOKIE, currentMembership, membershipsOf, requireSession, type Services, type Session, sessionLifetime, setSessionCookie } from '../lib/context.ts';
+import { codeMandatoryFor, COOKIE, currentMembership, membershipsOf, requireSession, type Services, type Session, sessionLifetime, setSessionCookie } from '../lib/context.ts';
 import {
   decrypt, encrypt, hashPassword, newRecoveryCodes, newToken, newTotpSecret, NO_PASSWORD, recoveryHash, sha256, totpStep, totpUri, verifyPassword,
 } from '../lib/crypto.ts';
@@ -147,12 +147,12 @@ export function authRoutes(app: FastifyInstance, s: Services) {
 
   app.get('/api/me', async (req, reply): Promise<Me> => {
     const session = await requireSession(s, req, reply);
-    const { all, current, mfaSetupRequired } = await currentMembership(s, req, session);
+    const { all, current, codeMandatory, mfaSetupRequired } = await currentMembership(s, req, session);
     const { id, email, fullName, totpEnabledAt } = session.user;
     return {
       user: { id, email, fullName, totpEnabled: Boolean(totpEnabledAt) }, sharedDevice: session.shared,
       organizations: all.map((o) => ({ id: o.id, name: o.name, role: o.role })),
-      organizationId: current.id, organizationName: current.name, role: current.role, scope: current.scope, mfaSetupRequired,
+      organizationId: current.id, organizationName: current.name, role: current.role, scope: current.scope, codeMandatory, mfaSetupRequired,
     };
   });
 
@@ -202,7 +202,7 @@ export function authRoutes(app: FastifyInstance, s: Services) {
   app.post('/api/me/totp/disable', strict, async (req, reply) => {
     const session = await requireSession(s, req, reply);
     const { code } = codeBodySchema.parse(req.body);
-    if ((await membershipsOf(db, session.user.id)).some((m) => m.role === 'admin' || m.requireMfa)) throw new AppError(403, 'totp_mandatory');
+    if ((await membershipsOf(db, session.user.id)).some((m) => codeMandatoryFor(s, m))) throw new AppError(403, 'totp_mandatory');
     await confirmCode(session, code);
     await db.update(users).set({ totpEnabledAt: null, totpSecretEnc: null, totpLastStep: null, recoveryHashes: [] }).where(eq(users.id, session.user.id));
     return { ok: true };

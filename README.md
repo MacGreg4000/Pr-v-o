@@ -22,7 +22,7 @@ Arrêter sans rien perdre : `docker compose stop`. **`docker compose down -v` ef
 
 ## Changer le design
 
-Tout part de `packages/ui-tokens/src/brand.ts` : nom, couleur, arrondis, densité, police. Les composants sont dans `packages/ui`. Aucun écran ne contient de couleur ni de police : `pnpm lint` le refuse.
+Tout part de `packages/ui-tokens/src/brand.ts` : nom, couleur de marque, couleur d'action, arrondis, densité, polices. Les composants sont dans `packages/ui`. Aucun écran ne contient de couleur ni de police : `pnpm lint` le refuse.
 
 Voir tous les composants d'un coup : `pnpm --filter @preveo/web dev`, puis http://localhost:5173/design.
 
@@ -45,6 +45,10 @@ Les textes sont dans `apps/web/src/i18n/fr.ts`.
 
 - `corepack pnpm check` : types, style, tests. Docker doit tourner, une base jetable est créée.
 - `corepack pnpm e2e` : parcours complet dans Chrome, sur des conteneurs séparés, effacés à la fin. `E2E_BROWSER` indique un autre navigateur Chromium.
+
+### Code à 6 chiffres pendant les essais
+
+Il est obligatoire pour les administrateurs. Pour le rendre facultatif, mettre `ADMIN_CODE_REQUIRED=false` dans `.env`, relancer `docker compose up -d --wait`, puis le désactiver dans Compte. À remettre à `true` avant toute donnée réelle : l'app est alors protégée par le seul mot de passe.
 
 ## Installer sur le NAS (port 8088)
 

@@ -3,6 +3,7 @@ import { Button, Notice, PageHead, Panel, SelectField, TextField } from '@preveo
 import { brand } from '@preveo/ui-tokens';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Art } from '../lib/Art.tsx';
 import { api, RequestError } from '../lib/api.ts';
 import { useAction } from '../lib/hooks.ts';
 import { logoUrl, useReady, useSession } from '../lib/session.tsx';
@@ -33,7 +34,7 @@ export default function Company() {
 
   return (
     <>
-      <PageHead title={t('company.title')} sub={t('company.sub')} />
+      <PageHead art={<Art scene="company" />} title={t('company.title')} sub={t('company.sub')} />
       <Panel title={t('company.look')} sub={t('company.lookSub')}>
         <div className="row">
           <div className="logo-box">{logo ? <img src={logo} alt={t('company.logoAlt', { name: company.name })} /> : <p>{t('company.noLogo')}</p>}</div>

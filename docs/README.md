@@ -72,7 +72,7 @@ L'application aide le conseiller en prévention. Elle ne remplace ni son analyse
 2. **Hors connexion sur le terrain** une fois l'app installée, synchronisation silencieuse, aucune perte de données.
 3. **1 à 2 taps** pour les actions fréquentes.
 4. **Accueil selon le rôle**, réglable par personne. Moderne et visuel ; chaque graphique ouvre sa liste.
-5. **Même design que BTP-Report** pour commencer, modifiable à un seul endroit : couleurs, thèmes clair et sombre, effet de verre, dégradés bleus, composants et couleurs de statut (`ARCHITECTURE.md` §2). Bons contrastes, zones tactiles d'au moins 44 px.
+5. **Design propre à l'app** (D41 ; BTP-Report n'est plus la référence visuelle), modifiable à un seul endroit : couleurs, thèmes clair et sombre, composants et états (`ARCHITECTURE.md` §2). Bons contrastes, zones tactiles d'au moins 44 px.
 6. **Famille d'apps** : un utilisateur de BTP-Report doit se sentir chez lui dans Prévéo.
 7. **Français d'abord, néerlandais prévu** : aucun texte en dur.
 

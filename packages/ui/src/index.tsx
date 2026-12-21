@@ -55,17 +55,27 @@ export const Checkbox = ({ label, checked, onChange }: { label: string; checked:
 );
 
 export const Panel = ({ title, sub, action, children }: { title?: string; sub?: ReactNode; action?: ReactNode; children?: ReactNode }) => (
-  <section className="panel">
+  <section className={title ? 'panel titled' : 'panel'}>
     {(title || action) && <header><div>{title && <h2>{title}</h2>}{sub && <p className="muted">{sub}</p>}</div>{action}</header>}
-    {children}
+    <div className="panel-body">{children}</div>
   </section>
 );
-export const PageHead = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
-  <div className="page-head"><div><h1>{title}</h1>{sub && <p className="muted">{sub}</p>}</div><div className="actions">{children}</div></div>
+/** Bandeau de couleur en tête de page. `art` est l'illustration, purement décorative. */
+export const PageHead = ({ title, sub, art, children }: { title: string; sub?: ReactNode; art?: ReactNode; children?: ReactNode }) => (
+  <div className="page-head"><div className="page-title"><h1>{title}</h1>{sub && <p>{sub}</p>}{children && <div className="actions">{children}</div>}</div>{art && <div className="page-art" aria-hidden="true">{art}</div>}</div>
 );
-export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'success' | 'warning' | 'danger'; children: ReactNode }) => <span className={`badge ${tone}`}>{children}</span>;
-export const Avatar = ({ name }: { name: string }) => <span className="avatar" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
-export const Notice = ({ tone, children }: { tone: 'warning' | 'danger' | 'success'; children: ReactNode }) => <p className={`notice ${tone}`} role={tone === 'danger' ? 'alert' : undefined}>{children}</p>;
+/** Formes des panneaux de sécurité : l'état se lit sans la couleur. Triangle = attention, rond barré = danger, carré = en ordre. */
+const Sign = ({ tone }: { tone: 'neutral' | 'success' | 'warning' | 'danger' }) => (
+  <svg className="sign" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+    {tone === 'success' && <><path className="fill" d="M1 1h16v16H1z" /><path className="mark" d="M5 9.2l2.8 2.8L13 6.4" /></>}
+    {tone === 'warning' && <><path className="fill" d="M9 1l8.6 15.5H.4z" /><path className="mark" d="M9 7v4M9 13.6v.1" /></>}
+    {tone === 'danger' && <><circle className="ring" cx="9" cy="9" r="7" /><path className="ring" d="M4 4l10 10" /></>}
+    {tone === 'neutral' && <circle className="ring" cx="9" cy="9" r="5" />}
+  </svg>
+);
+export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'success' | 'warning' | 'danger'; children: ReactNode }) => <span className={`badge ${tone}`}><Sign tone={tone} />{children}</span>;
+export const Avatar = ({ name }: { name: string }) => <span className={`avatar tint-${[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4}`} aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
+export const Notice = ({ tone, children }: { tone: 'warning' | 'danger' | 'success'; children: ReactNode }) => <div className={`notice ${tone}`}><Sign tone={tone} /><p role={tone === 'danger' ? 'alert' : undefined}>{children}</p></div>;
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="empty"><p>{children}</p>{action}</div>;
 
 export function Dialog({ title, onClose, closeLabel, children }: { title: string; onClose: () => void; closeLabel: string; children: ReactNode }) {

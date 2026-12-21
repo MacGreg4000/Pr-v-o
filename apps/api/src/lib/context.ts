@@ -56,6 +56,8 @@ export const membershipsOf = (db: Db, userId: string) => withContext(db, { userI
     .where(and(eq(organizationMembers.userId, userId), isNull(organizationMembers.revokedAt), isNull(organizations.deletedAt)))
     .orderBy(asc(organizationMembers.createdAt)));
 
+export const codeMandatoryFor = (s: Services, m: { role: Role; requireMfa: boolean }) => m.requireMfa || (m.role === 'admin' && s.config.adminCodeRequired);
+
 /** L'entreprise demandée par l'écran n'est qu'un souhait : elle est retenue seulement si la personne en est membre. */
 export async function currentMembership(s: Services, req: FastifyRequest, session: Session) {
   const all = await membershipsOf(s.db, session.user.id);
@@ -63,7 +65,8 @@ export async function currentMembership(s: Services, req: FastifyRequest, sessio
   const wanted = req.headers['x-organization-id'] ?? (req.query as { organization?: string }).organization;
   const current = wanted ? all.find((m) => m.id === wanted) : all[0];
   if (!current) throw wanted ? notFound() : new AppError(403, 'no_organization');
-  return { all, current, mfaSetupRequired: (current.role === 'admin' || current.requireMfa) && !session.user.totpEnabledAt };
+  const codeMandatory = codeMandatoryFor(s, current);
+  return { all, current, codeMandatory, mfaSetupRequired: codeMandatory && !session.user.totpEnabledAt };
 }
 
 export async function requireOrg(s: Services, req: FastifyRequest, reply: FastifyReply, allowed?: (role: Role) => boolean): Promise<OrgContext> {
@@ -85,7 +88,8 @@ export async function requireOrg(s: Services, req: FastifyRequest, reply: Fastif
 }
 
 /** Changer des droits exige un code saisi récemment. */
-export function requireRecentCode(session: Session) {
+export function requireRecentCode(s: Services, session: Session) {
+  if (!s.config.adminCodeRequired && !session.user.totpEnabledAt) return;
   if (!session.mfaAt || Date.now() - session.mfaAt.getTime() > CONFIRM_MS) throw new AppError(403, 'confirm_code_required');
 }
 

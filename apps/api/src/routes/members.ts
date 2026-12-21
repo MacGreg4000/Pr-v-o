@@ -66,7 +66,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
   app.post('/api/members', async (req, reply): Promise<InviteResult> => {
     const c = await requireOrg(s, req, reply, can.manageMembers);
     const { email, fullName, ...rest } = inviteSchema.parse(req.body);
-    requireRecentCode(c.session);
+    requireRecentCode(s, c.session);
     const access = normalize(rest);
     const result = await inOrg(s, c, async (tx) => {
       await tx.insert(users).values({ email, fullName, passwordHash: NO_PASSWORD }).onConflictDoNothing();
@@ -89,7 +89,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
   app.post('/api/members/:id/invite', async (req, reply): Promise<InviteResult> => {
     const c = await requireOrg(s, req, reply, can.manageMembers);
     const { id } = idParam.parse(req.params);
-    requireRecentCode(c.session);
+    requireRecentCode(s, c.session);
     const { link, email } = await inOrg(s, c, async (tx) => {
       const { user } = await findMember(tx, c, id);
       if (user.passwordHash !== NO_PASSWORD) throw new AppError(409, 'already_active');
@@ -104,7 +104,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
     const c = await requireOrg(s, req, reply, can.manageMembers);
     const { id } = idParam.parse(req.params);
     const access = normalize(accessSchema.parse(req.body));
-    requireRecentCode(c.session);
+    requireRecentCode(s, c.session);
     await inOrg(s, c, async (tx) => {
       const { member } = await findMember(tx, c, id);
       if (member.role === 'admin' && access.role !== 'admin') await keepOneAdmin(tx, c, id);
@@ -119,7 +119,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
   app.delete('/api/members/:id', async (req, reply) => {
     const c = await requireOrg(s, req, reply, can.manageMembers);
     const { id } = idParam.parse(req.params);
-    requireRecentCode(c.session);
+    requireRecentCode(s, c.session);
     await inOrg(s, c, async (tx) => {
       const { member } = await findMember(tx, c, id);
       if (member.role === 'admin') await keepOneAdmin(tx, c, id);
@@ -139,7 +139,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
   app.post('/api/members/:id/reset-code', async (req, reply) => {
     const c = await requireOrg(s, req, reply, can.manageMembers);
     const { id } = idParam.parse(req.params);
-    requireRecentCode(c.session);
+    requireRecentCode(s, c.session);
     // Une entreprise ne peut pas affaiblir le compte d'une personne qui a aussi accès à une autre.
     if (id === c.userId || (await membershipsOf(s.db, id)).some((m) => m.id !== c.organizationId)) throw new AppError(403, 'forbidden');
     await inOrg(s, c, async (tx) => {

@@ -15,7 +15,7 @@ TypeScript strict · pnpm workspaces · Node 26 LTS · Fastify · Drizzle (postg
 ## Règles UX de Grégory
 - **Une seule webapp**, téléphone et ordinateur. Très rapide, le moins de taps possible. Pas d'app native sans décision de Grégory.
 - Accueil par rôle, réglable par personne, moderne et visuel (`Présentation/tableau-de-bord.html`). Chaque graphique répond à une question et ouvre sa liste. Aucun score de conformité.
-- **Même design que BTP-Report Visite** (`AppBTP/visite-chantier`) : couleurs, verre, dégradés bleus, composants, thèmes clair et sombre. Design **provisoire** : aucune couleur, taille ou police en dur, tout vient de `packages/ui-tokens` et `packages/ui` (`ARCHITECTURE.md` §2).
+- **Design « Signalisation »** (D41) : grands aplats, Barlow, personnages casqués (`apps/web/src/lib/Art.tsx`), états en formes de panneaux, menu en haut. Ni cartes, ni dégradés, ni colonne latérale. Design **provisoire** : aucune couleur, taille ou police en dur, tout vient de `packages/ui-tokens` et `packages/ui` (`ARCHITECTURE.md` §2).
 - Zones tactiles d'au moins 44 px.
 - Toute liste ou checklist a un export PDF et tableur, avec logo et coordonnées de l'entreprise.
 

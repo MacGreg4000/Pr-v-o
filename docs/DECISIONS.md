@@ -46,6 +46,8 @@ Journal des décisions. Ajouter une ligne à chaque choix structurant. La versio
 | D38 | Node exécute directement le TypeScript de l'API | Pas d'étape de compilation, traces d'erreur exactes. Interdit `enum` et `namespace` | Compilation `tsc` ou `esbuild` |
 | D39 | Sans serveur d'e-mail, le lien d'invitation s'affiche à l'administrateur ; celui de réinitialisation va dans le journal du serveur | Essayer l'app à la maison sans rien configurer | E-mail obligatoire dès le départ |
 | D40 | Base codée avant les entretiens de l'étape 0 | Décision de Grégory du 21/12/2026. L'étape 0 reste à faire avant les modules métier | Tout attendre |
+| D41 | Direction visuelle « Signalisation » : grands aplats, lettrage routier (Barlow), personnages casqués, états en formes de panneaux, menu en haut, ni cartes ni dégradés. **À valider par Grégory** | Il a jugé la première version monotone, conventionnelle et reconnaissable comme faite par une IA | D17 : design de BTP-Report |
+| D42 | `ADMIN_CODE_REQUIRED=false` rend le code à 6 chiffres facultatif pour les administrateurs | Demande de Grégory pour les essais. Obligatoire par défaut ; à remettre avant toute donnée réelle. Assouplit D30 | Code toujours obligatoire |
 
 ## Points ouverts
 

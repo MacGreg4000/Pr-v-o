@@ -2,6 +2,7 @@ import type { Device } from '@preveo/shared';
 import { Badge, Button, Dialog, Notice, PageHead, Panel, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Art } from '../lib/Art.tsx';
 import { api } from '../lib/api.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
 import { useReady, useSession } from '../lib/session.tsx';
@@ -24,7 +25,7 @@ export function Account() {
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
-      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><Button onClick={() => void signOut()}>{t('nav.logout')}</Button></PageHead>
+      <PageHead art={<Art scene="account" />} title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><Button onClick={() => void signOut()}>{t('nav.logout')}</Button></PageHead>
       <div className="grid">
         <Panel title={t('account.profile')}><form className="stack" onSubmit={saveProfile}>
           <TextField label={t('link.fullName')} value={fullName} onChange={setFullName} autoComplete="name" required />
@@ -34,7 +35,7 @@ export function Account() {
         <Panel title={t('account.code')}>
           <p>{t(me.user.totpEnabled ? 'account.codeOn' : 'account.codeOff')}</p>
           {!me.user.totpEnabled ? <div><Button variant="primary" onClick={() => setDialog('enable')}>{t('account.enable')}</Button></div>
-            : me.role !== 'admin' && <div><Button onClick={() => setDialog('disable')}>{t('account.disable')}</Button></div>}
+            : !me.codeMandatory && <div><Button onClick={() => setDialog('disable')}>{t('account.disable')}</Button></div>}
         </Panel>
       </div>
       <Panel title={t('account.password')}><form className="stack" onSubmit={savePassword}>

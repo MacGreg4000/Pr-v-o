@@ -42,7 +42,7 @@ function Shell() {
   const logo = logoUrl(company);
   return (
     <div className="app">
-      <aside className="side">
+      <header className="bar">
         <div className="identity">
           {logo && <img src={logo} alt={t('company.logoAlt', { name: company!.name })} />}
           <div><p className="wordmark">{brand.appName}</p>
@@ -59,7 +59,7 @@ function Shell() {
           <NavLink to="/compte"><Avatar name={me.user.fullName} /><span><strong>{me.user.fullName}</strong><small>{t(`roles.${me.role}`)}</small></span></NavLink>
           <button type="button" onClick={() => void signOut()}>{t('nav.logout')}</button>
         </div>
-      </aside>
+      </header>
       <main className="content">
         {needRefresh && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={() => void updateServiceWorker(true)}>{t('update.reload')}</Button></div>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>

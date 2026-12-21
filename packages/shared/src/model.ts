@@ -109,6 +109,8 @@ export type Me = {
   role: Role;
   /** 'assigned' : la personne ne voit que certains sites. */
   scope: 'all' | 'assigned';
+  /** La personne ne peut pas désactiver son code. */
+  codeMandatory: boolean;
   /** Code obligatoire mais pas encore activé : seul l'écran d'activation est accessible. */
   mfaSetupRequired: boolean;
 };
