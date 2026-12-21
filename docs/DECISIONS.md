@@ -49,6 +49,7 @@ Journal des décisions. Ajouter une ligne à chaque choix structurant. La versio
 | D41 | Direction visuelle « Signalisation » : grands aplats, lettrage routier (Barlow), personnages casqués, états en formes de panneaux, menu en haut, ni cartes ni dégradés. **Rejetée par Grégory, remplacée par D43** | Il a jugé la première version monotone, conventionnelle et reconnaissable comme faite par une IA | D17 : design de BTP-Report |
 | D42 | `ADMIN_CODE_REQUIRED=false` rend le code à 6 chiffres facultatif pour les administrateurs | Demande de Grégory pour les essais. Obligatoire par défaut ; à remettre avant toute donnée réelle. Assouplit D30 | Code toujours obligatoire |
 | D43 | Design d'OpenBTP repris : verre clair ou bleu nuit, dégradés, cartes arrondies, barre latérale flottante, Inter. Couleur dominante au choix de chaque entreprise, tout le reste en est calculé | Demande de Grégory du 21/12/2026. Remplace D41 et D17 | « Signalisation » (D41) |
+| D44 | Serveur MCP dans l'API pour relier l'IA choisie par l'utilisateur : aide à la rédaction, analyse de documents, questions. L'IA propose des brouillons, une personne valide | Demande de Grégory du 21/12/2026. Prévéo n'appelle toujours aucune IA (D23). Modalités du module 15 à valider par Grégory | IA intégrée avec notre clé |
 
 ## Points ouverts
 
@@ -60,7 +61,7 @@ O2, O3, O4 et O9 ont été tranchés le 21/12/2026 (D1, D16, D17), O13 aussi (D3
 | O5 | Rapport trimestriel du SIPP pour le groupe D ? L'art. II.1-6 vise les employeurs de moins de 50 travailleurs hors groupe B, l'art. II.1-9 ne parle que du groupe C | Juriste ou SPF Emploi | Moteur d'échéances |
 | O6 | Durées de conservation des photos et rapports de visite | Juriste | Premier pilote |
 | O11 | Périodicités à confirmer : RGIE, ascenseurs, appareils sous pression, rayonnages ; REACH art. 31 et 36 | SECT ou juriste, textes officiels | Catalogue livré aux clients |
-| O10 | Quelle IA conseiller aux clients pour l'import, avec quel contrat (données de l'entreprise, hébergement, pas d'entraînement) ? | Juriste | Premier pilote |
+| O10 | Quelle IA conseiller aux clients pour l'import et la connexion MCP, avec quel contrat (données de l'entreprise, hébergement, pas d'entraînement) ? | Juriste | Premier pilote |
 | O7 | Sans objet tant qu'il n'y a pas d'app native (D27). Rouvrir avant toute publication sur l'App Store : règles 3.1.3 sur la vente d'abonnement | — | App native |
 | O12 | « Charge par personne » : information des travailleurs et avis éventuel du CPPT ou de la délégation avant activation ? | Juriste | Premier pilote |
 | O8 | Nom : « Prévéo » est proche de Preventeo et de PrevPilot | Recherche BOIP et EUIPO | Logo et domaine |

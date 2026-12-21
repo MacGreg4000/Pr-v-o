@@ -17,7 +17,7 @@ L'ordre est l'ordre de réalisation. Détails fonctionnels : `MODULES_V1.md`. Ch
 
 ## Sprint 0 — Socle (`PROMPT.md`)
 
-- [x] **S0-1** Monorepo, Docker Compose, intégration continue (intégration continue écrite, jamais exécutée : pas encore de dépôt en ligne)
+- [x] **S0-1** Monorepo, Docker Compose, intégration continue (exécutée sur GitHub à chaque envoi)
 - [x] **S0-2** Base : 5 migrations, rôles, RLS — CA : les 19 contrôles de `SCHEMA.md` §8 sont des tests
 - [x] **S0-3** API : comptes, connexion avec code, invitations, sessions, organisations, gardes, médias (module 12) (envoi réel d'e-mails non testé)
 - [ ] **S0-4** Synchronisation — CA : tests de coupure, de rejeu, de conflit et d'écritures simultanées
@@ -39,6 +39,7 @@ L'ordre est l'ordre de réalisation. Détails fonctionnels : `MODULES_V1.md`. Ch
 - [ ] **V1-9** Tableaux de bord par rôle, réglables par personne, et filtre par livre du Code partout (module 11) — CA : chaque chiffre égal à sa liste
 - [ ] **V1-10** Hiérarchie et remontée des retards (module 13) *En cours : arbre fait ; remontée des retards à faire avec les actions.*
 - [ ] **V1-11** Exports PDF et tableur de toutes les listes et checklists (module 14) *En cours : moteur fait, branché sur sites, membres et équipes.*
+- [ ] **V1-13** Connexion d'une IA externe par MCP (module 15), après visites, rapports, actions et échéances ; à faire avant V1-12 — CA : ceux du module 15, essayés avec au moins deux IA
 - [ ] **V1-12** Avant le pilote : VPS européen, DPA, restauration testée, purge, export complet des données d'une entreprise, relecture juridique
 
 **CA de la V1** : 3 entreprises pilotes font leurs vraies visites pendant un mois sans perte de données et sans revenir à leur ancienne méthode.

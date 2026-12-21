@@ -184,6 +184,9 @@ Routes : `GET /api/companies/:companyId/sync?since=<n>&limit=500` et `POST /api/
 ### Import de départ
 Route web réservée à `admin` : lecture du Markdown, aperçu dans `import_rows`, puis application dans une seule transaction. Le module de lecture (`packages/shared/src/import.ts`) part du vérificateur du kit. Prévéo n'appelle aucune IA : ni clé, ni envoi de documents.
 
+### IA externe (MCP)
+Module 15. Une route `/mcp` dans l'API existante, en HTTP, avec le SDK MCP officiel : pas de serveur de plus. Elle appelle les mêmes services que les routes web, donc les mêmes gardes et le même RLS. Autorisation par OAuth : la personne se connecte à Prévéo et accepte ; aucun mot de passe n'est donné à l'IA. Jetons courts, révocables, stockés hachés. Une IA hébergée en ligne doit pouvoir joindre l'adresse HTTPS depuis Internet : à vérifier sur le NAS. Version du protocole et clients acceptés à vérifier au moment de coder. Nouvelle migration pour les connexions et les brouillons.
+
 ## 10. Déploiement
 
 Un seul `docker-compose.yml`, trois services (`db`, `api`, `web`) ; seul `web` publie un port.
