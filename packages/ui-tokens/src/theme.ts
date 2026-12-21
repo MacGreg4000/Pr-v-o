@@ -2,42 +2,58 @@ import { type Brand, brand } from './brand.ts';
 
 const both = (light: string, dark: string) => `light-dark(${light}, ${dark})`;
 
-/** Couleurs par usage, calculées à partir de brand.ts. Les écrans n'utilisent que ces noms, jamais une couleur directe. */
-export function themeVariables(b: Pick<Brand, 'color' | 'accent' | 'font' | 'titleFont' | 'radius' | 'density'> = brand): Record<string, string> {
-  const mix = (amount: number, other: string) => `color-mix(in oklab, ${b.color} ${amount}%, ${other})`;
+/** Teinte OKLCH d'une couleur #rrggbb, en degrés. */
+export function hueOf(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return (Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s) * 180 / Math.PI + 360) % 360;
+}
+
+/** Couleurs par usage, toutes calculées à partir de la couleur dominante. Les écrans n'utilisent que ces noms, jamais une couleur directe. */
+export function themeVariables(b: Pick<Brand, 'color' | 'gradientShift' | 'font' | 'radius' | 'density'> = brand): Record<string, string> {
   const px = (n: number, factor: number) => `${Math.round(n * factor * 10) / 10}px`;
+  /** Même teinte que la marque, autre clarté. `chroma` est un maximum : une marque grise donne un thème gris. */
+  const tone = (light: number, chroma: number, alpha = 1, shift = 0) => `oklch(from ${b.color} ${light} min(c, ${chroma}) calc(h + ${shift}) / ${alpha})`;
+  const accent = (alpha: number) => `oklch(from ${b.color} l c h / ${alpha})`;
+  // Le dégradé va vers la teinte voisine la plus vive : bleu et violet vers le cyan, vert vers le turquoise, orange et rouge vers l'ambre.
+  const hue = hueOf(b.color);
+  const turn = hue > 215 && hue < 325 ? -b.gradientShift : b.gradientShift;
+  const second = `oklch(from ${b.color} max(l, .74) min(c, .15) calc(h + ${turn}))`;
+  const glow = (at: string, color: string) => `radial-gradient(${at}, ${color} 0, transparent 70%)`;
   return {
     '--brand': b.color,
-    '--brand-deep': mix(50, '#020a1c'),
-    '--brand-light': mix(78, '#fff'),
-    '--sign': b.accent,
-    '--sign-deep': `color-mix(in oklab, ${b.accent} 78%, #5a1400)`,
-    '--on-sign': '#14161c',
-    // Illustrations : teints et matières, identiques en clair et en sombre
-    '--art-ink': '#14161c', '--art-skin-1': '#f2c39b', '--art-skin-2': '#8a5433', '--art-skin-3': '#d79a6b', '--art-pale': mix(16, '#fff'), '--art-mid': mix(45, '#fff'),
+    '--gradient': `linear-gradient(140deg, ${b.color}, ${second})`,
+    // Sous un texte blanc, le dégradé s'arrête avant sa partie claire pour rester lisible.
+    '--gradient-text': `linear-gradient(140deg, ${b.color} 60%, ${second} 250%)`,
     '--on-brand': '#fff',
-    '--on-brand-muted': 'rgb(255 255 255 / .86)',
-    '--on-brand-soft': 'rgb(255 255 255 / .14)',
-    '--bg': both('#fff', '#101217'),
-    '--surface': both('#fff', '#191c23'),
-    '--surface-alt': both('#f0f0ed', '#252932'),
-    '--ink': both('#14161c', '#f5f5f2'),
-    '--muted': both('#5b5e67', '#aeb1b9'),
-    '--line': both('#d9d9d4', '#363b46'),
-    '--field-line': both('#7b7e87', '#868b97'),
-    '--accent': both(b.color, mix(52, '#fff')),
-    '--accent-soft': both(mix(10, '#fff'), mix(40, '#101217')),
-    '--danger': both('#b3213c', '#ff8a9b'),
-    '--danger-soft': both('#fbe9ec', '#3d1a26'),
-    '--warning': both('#8a5a00', '#f2b531'),
-    '--warning-soft': both('#fdf3dc', '#3a2e12'),
-    '--success': both('#17694a', '#5bd99a'),
-    '--success-soft': both('#e3f4ec', '#12352a'),
-    '--button': both('#14161c', '#f5f5f2'),
-    '--on-button': both('#fff', '#14161c'),
-    '--overlay': 'rgb(4 12 26 / .55)',
-    '--font': b.font, '--title-font': b.titleFont,
-    '--radius-s': px(10, b.radius), '--radius-m': px(16, b.radius), '--radius-l': px(22, b.radius), '--radius-pill': b.radius > 0.3 ? '999px' : px(10, b.radius),
-    '--space-1': px(4, b.density), '--space-2': px(8, b.density), '--space-3': px(16, b.density), '--space-4': px(24, b.density), '--space-5': px(32, b.density),
+    '--bg': both(tone(0.98, 0.012), tone(0.17, 0.05)),
+    '--page': [
+      glow('60% 55% at 7% 2%', both(tone(0.9, 0.06, 1, turn / 2), accent(0.4))), glow('55% 60% at 97% 14%', both(tone(0.88, 0.055, 1, -turn / 3), tone(0.75, 0.14, 0.18, turn))),
+      glow('70% 60% at 76% 102%', both(tone(0.92, 0.06, 1, turn), tone(0.55, 0.2, 0.28, -turn / 2))), `linear-gradient(160deg, ${both(tone(0.985, 0.01), tone(0.18, 0.05))}, ${both(tone(0.95, 0.03), tone(0.14, 0.035))})`,
+    ].join(', '),
+    '--glass': both('rgb(255 255 255 / .66)', tone(0.32, 0.09, 0.62)),
+    '--card-color': both('rgb(255 255 255 / .8)', tone(0.4, 0.1, 0.32)),
+    '--card-shine': both('rgb(255 255 255 / .9)', tone(0.8, 0.1, 0.08)),
+    '--pop': both('rgb(255 255 255 / .97)', tone(0.23, 0.065, 0.985)),
+    '--border': both('rgb(255 255 255 / .9)', tone(0.78, 0.11, 0.2)),
+    '--bubble-border': both(accent(0.2), tone(0.78, 0.11, 0.34)),
+    '--ink': both(tone(0.24, 0.06), tone(0.97, 0.01)),
+    '--muted': both(tone(0.48, 0.055), tone(0.76, 0.05)),
+    '--line': both(tone(0.91, 0.03), tone(0.8, 0.07, 0.14)),
+    '--field': both('#fff', tone(0.25, 0.075)),
+    '--field-line': both(tone(0.75, 0.05), tone(0.52, 0.09)),
+    '--accent': both(b.color, tone(0.76, 0.14)),
+    '--tint-1': both(accent(0.07), tone(0.8, 0.1, 0.1)), '--tint-2': both(accent(0.13), tone(0.8, 0.1, 0.18)),
+    '--ring': accent(0.32),
+    '--danger': both('#be123c', '#fda4af'), '--danger-soft': both('rgb(225 29 72 / .1)', 'rgb(251 113 133 / .16)'),
+    '--warning-soft': both('rgb(217 119 6 / .13)', 'rgb(251 191 36 / .14)'), '--success-soft': both('rgb(5 150 105 / .12)', 'rgb(52 211 153 / .14)'),
+    '--dot-success': both('#059669', '#34d399'), '--dot-warning': '#f59e0b', '--dot-danger': '#f43f5e', '--dot-neutral': tone(0.7, 0.06),
+    '--shadow': both(`0 12px 34px ${tone(0.45, 0.13, 0.15)}`, '0 12px 34px rgb(0 0 0 / .32)'),
+    '--shadow-accent': `0 8px 20px ${accent(0.34)}`,
+    '--shadow-pop': '0 24px 60px rgb(5 12 35 / .3)',
+    '--overlay': tone(0.15, 0.04, 0.5),
+    '--font': b.font,
+    '--radius-s': px(12, b.radius), '--radius-m': px(16, b.radius), '--radius-l': px(22, b.radius), '--radius-xl': px(28, b.radius), '--radius-pill': b.radius > 0.3 ? '999px' : px(12, b.radius),
+    '--space-1': px(4, b.density), '--space-2': px(8, b.density), '--space-3': px(14, b.density), '--space-4': px(20, b.density), '--space-5': px(32, b.density),
   };
 }

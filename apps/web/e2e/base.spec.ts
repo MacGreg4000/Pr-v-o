@@ -58,9 +58,9 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
     await page.getByTestId('logo').setInputFiles('public/icon-512.png');
     await expect(page.locator('.logo-box img')).toBeVisible();
-    expect(await page.locator('.identity img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.locator('.brand img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Vert' }).click();
-    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#1c6b45');
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#15803d');
     await page.getByLabel('Numéro BCE').fill('0123456700');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('alert')).toContainText('Numéro BCE incorrect');
@@ -73,7 +73,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('sites', async () => {
-    await page.getByRole('link', { name: 'Sites' }).click();
+    await page.getByRole('link', { name: 'Sites', exact: true }).click();
     await page.getByRole('button', { name: 'Nouveau site' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('=1+1 Écluse');
     await page.getByLabel('Type').selectOption('chantier');
@@ -94,7 +94,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
 
   let link = '';
   await test.step('inviter un collègue limité à un site', async () => {
-    await page.getByRole('link', { name: 'Membres' }).click();
+    await page.getByRole('link', { name: 'Membres', exact: true }).click();
     await page.getByRole('button', { name: 'Inviter' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Lina T.');
     await page.getByLabel('Adresse e-mail').fill('lina.t@exemple.test');
@@ -117,7 +117,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('hiérarchie', async () => {
-    await page.getByRole('link', { name: 'Équipes' }).click();
+    await page.getByRole('link', { name: 'Équipes', exact: true }).click();
     await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Équipe montage');
     await page.getByLabel('Type').selectOption('team');
@@ -157,14 +157,14 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
     await shot(guest.page, '08-telephone-accueil');
     await expect(guest.page.getByRole('link', { name: 'Membres' })).toHaveCount(0);
-    await guest.page.getByRole('link', { name: 'Sites' }).click();
+    await guest.page.getByRole('link', { name: 'Sites', exact: true }).click();
     await expect(guest.page.getByText('Atelier Nord')).toBeVisible();
     await expect(guest.page.getByText('Entrepôt Est')).toHaveCount(0);
     await expect(guest.page.getByRole('button', { name: 'Modifier' })).toBeVisible();
     await expect(guest.page.getByRole('button', { name: 'Nouveau site' })).toHaveCount(0);
     await noOverflow(guest.page);
     await shot(guest.page, '09-telephone-sites');
-    await guest.page.getByRole('link', { name: 'Équipes' }).click();
+    await guest.page.getByRole('link', { name: 'Équipes', exact: true }).click();
     await noOverflow(guest.page);
     await shot(guest.page, '10-telephone-equipes');
     await guest.page.goto('/entreprise');
@@ -183,7 +183,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await shot(page, '11-connexion-code');
     await page.getByRole('button', { name: 'Valider' }).click();
     await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
-    await page.getByRole('link', { name: /Claire D\./ }).click();
+    await page.getByRole('link', { name: 'Claire D.' }).click();
     await expect(page.getByText('Cet appareil')).toBeVisible();
     await noOverflow(page);
     await shot(page, '12-compte');
@@ -198,6 +198,32 @@ test('de la première connexion aux exports', async ({ browser }) => {
         if (path === '/membres' || path === '/') await shot(page, `15-${width}${path.replace('/', '-')}`);
       }
     }
+  });
+  await test.step('mode sombre, couleurs et accès rapides', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    for (const [name, color] of [['Orange', '#c2410c'], ['Violet', '#6d3fe0'], ['Graphite', '#475569'], ['Bleu', '#1f6bff']] as const) {
+      await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
+      await page.getByRole('button', { name, exact: true }).click();
+      await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe(color);
+      await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+      await expect(page.getByText('étapes terminées').or(page.getByText('Vos sites')).first()).toBeVisible();
+      await shot(page, `16-${name}`);
+    }
+    await page.getByRole('button', { name: 'Mode sombre' }).click();
+    await shot(page, '17-sombre-accueil');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
+    expect(await scheme()).toBe('dark');
+    await page.getByRole('link', { name: 'Équipes', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^SIPP/ })).toBeVisible();
+    await shot(page, '17-sombre-equipes');
+    await page.getByRole('button', { name: 'Mode clair' }).click();
+    expect(await scheme()).toBe('light');
+    await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+    await page.getByRole('link', { name: 'Nouveau site' }).click();
+    await expect(page.getByRole('dialog', { name: 'Nouveau site' })).toBeVisible();
+    await expect(page).toHaveURL(/\/sites$/);
   });
   expect(problems).toEqual([]);
 });

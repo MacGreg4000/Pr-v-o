@@ -2,10 +2,10 @@ import { can, type OrgUnit, resolveLegalRef, type Teams as TeamsData } from '@pr
 import { Button, Dialog, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Art } from '../lib/Art.tsx';
 import { api } from '../lib/api.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { useAction, useResource } from '../lib/hooks.ts';
+import { openedFromHome } from '../lib/quick.ts';
 import { useReady, useSession } from '../lib/session.tsx';
 import { childrenOf, subtree } from '../lib/tree.ts';
 import { PersonLine } from './Home.tsx';
@@ -14,7 +14,7 @@ export default function Teams() {
   const { t } = useTranslation();
   const { me } = useReady();
   const { data, reload } = useResource<TeamsData>('/teams');
-  const [open, setOpen] = useState<string | 'new' | null>(null);
+  const [open, setOpen] = useState<string | 'new' | null>(openedFromHome);
   if (!data) return <p className="muted">{t('common.loading')}</p>;
   const editable = can.manageTeams(me.role);
   const root = data.units.find((u) => !u.parentId)!;
@@ -38,7 +38,7 @@ export default function Teams() {
 
   return (
     <>
-      <PageHead art={<Art scene="teams" />} title={t('teams.title')} sub={t('teams.sub')}>
+      <PageHead title={t('teams.title')} sub={t('teams.sub')}>
         <ExportButton list="teams" title={t('teams.title')} columns={[{ label: t('common.name'), width: 26 }, { label: t('teams.kind'), width: 14 }, { label: t('teams.parent'), width: 24 }, { label: t('teams.manager'), width: 24 }, { label: t('teams.people'), width: 40 }]}
           rows={() => subtree(data, root).map((u) => [u.name, t(`teams.kinds.${u.kind}`), data.units.find((p) => p.id === u.parentId)?.name ?? null, person(u.managerUserId)?.fullName ?? u.managerName, data.people.filter((p) => p.unitId === u.id).map((p) => p.fullName).join(', ')])} />
         {editable && <Button variant="primary" icon="add" onClick={() => setOpen('new')}>{t('teams.new')}</Button>}

@@ -13,6 +13,16 @@ const PATHS = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   check: 'M5 13l5 5L20 7',
   arrow: 'M9 5l7 7-7 7',
+  // Un pictogramme par type de site
+  bureau: 'M6 21V4h12v17M3 21h18M10 8h.01M14 8h.01M10 12h.01M14 12h.01M10 21v-5h4v5',
+  entrepot: 'M3 21V9l9-5 9 5v12M7 21v-8h10v8M7 17h10',
+  atelier: 'M3 21V10l5 3.5V10l5 3.5V10l5 3.5V4h3v17zM7 17h.01M12 17h.01M17 17h.01',
+  commerce: 'M4 10v11h16V10M3 10l2-6h14l2 6zM9 21v-6h6v6',
+  chantier: 'M8 21V3M4 7h17M8 3l9 4M17 7v5M15 12h4v3h-4zM4 21h16',
+  autre: 'M4 21V10l8-6 8 6v11zM10 21v-6h4v6',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19',
+  moon: 'M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z',
+  logout: 'M15 4H6v16h9M11 12h10M18 8.500l3.500 3.500-3.500 3.500',
   alert: 'M12 3l10 18H2zM12 10v5M12 18h.01',
 };
 export type IconName = keyof typeof PATHS;
@@ -55,27 +65,19 @@ export const Checkbox = ({ label, checked, onChange }: { label: string; checked:
 );
 
 export const Panel = ({ title, sub, action, children }: { title?: string; sub?: ReactNode; action?: ReactNode; children?: ReactNode }) => (
-  <section className={title ? 'panel titled' : 'panel'}>
+  <section className="panel">
     {(title || action) && <header><div>{title && <h2>{title}</h2>}{sub && <p className="muted">{sub}</p>}</div>{action}</header>}
     <div className="panel-body">{children}</div>
   </section>
 );
-/** Bandeau de couleur en tête de page. `art` est l'illustration, purement décorative. */
-export const PageHead = ({ title, sub, art, children }: { title: string; sub?: ReactNode; art?: ReactNode; children?: ReactNode }) => (
-  <div className="page-head"><div className="page-title"><h1>{title}</h1>{sub && <p>{sub}</p>}{children && <div className="actions">{children}</div>}</div>{art && <div className="page-art" aria-hidden="true">{art}</div>}</div>
+export const PageHead = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
+  <div className="page-head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="actions">{children}</div>}</div>
 );
-/** Formes des panneaux de sécurité : l'état se lit sans la couleur. Triangle = attention, rond barré = danger, carré = en ordre. */
-const Sign = ({ tone }: { tone: 'neutral' | 'success' | 'warning' | 'danger' }) => (
-  <svg className="sign" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-    {tone === 'success' && <><path className="fill" d="M1 1h16v16H1z" /><path className="mark" d="M5 9.2l2.8 2.8L13 6.4" /></>}
-    {tone === 'warning' && <><path className="fill" d="M9 1l8.6 15.5H.4z" /><path className="mark" d="M9 7v4M9 13.6v.1" /></>}
-    {tone === 'danger' && <><circle className="ring" cx="9" cy="9" r="7" /><path className="ring" d="M4 4l10 10" /></>}
-    {tone === 'neutral' && <circle className="ring" cx="9" cy="9" r="5" />}
-  </svg>
-);
-export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'success' | 'warning' | 'danger'; children: ReactNode }) => <span className={`badge ${tone}`}><Sign tone={tone} />{children}</span>;
-export const Avatar = ({ name }: { name: string }) => <span className={`avatar tint-${[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4}`} aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
-export const Notice = ({ tone, children }: { tone: 'warning' | 'danger' | 'success'; children: ReactNode }) => <div className={`notice ${tone}`}><Sign tone={tone} /><p role={tone === 'danger' ? 'alert' : undefined}>{children}</p></div>;
+/** Pastille en dégradé qui porte une icône. */
+export const Tile = ({ icon }: { icon: IconName }) => <span className="tile"><Icon name={icon} /></span>;
+export const Badge = ({ tone = 'neutral', children }: { tone?: 'neutral' | 'success' | 'warning' | 'danger'; children: ReactNode }) => <span className={`badge ${tone}`}>{children}</span>;
+export const Avatar = ({ name }: { name: string }) => <span className="avatar" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
+export const Notice = ({ tone, children }: { tone: 'warning' | 'danger' | 'success'; children: ReactNode }) => <p className={`notice ${tone}`} role={tone === 'danger' ? 'alert' : undefined}>{children}</p>;
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="empty"><p>{children}</p>{action}</div>;
 
 export function Dialog({ title, onClose, closeLabel, children }: { title: string; onClose: () => void; closeLabel: string; children: ReactNode }) {

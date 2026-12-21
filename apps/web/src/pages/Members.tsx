@@ -2,10 +2,10 @@ import { type AccessInput, type InviteResult, type Member, type Role, ROLES, typ
 import { Badge, Button, Dialog, Notice, PageHead, Panel, SelectField, Table, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Art } from '../lib/Art.tsx';
 import { api } from '../lib/api.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { useAction, useResource } from '../lib/hooks.ts';
+import { openedFromHome } from '../lib/quick.ts';
 import { useReady, useSession } from '../lib/session.tsx';
 import { PersonLine } from './Home.tsx';
 
@@ -13,14 +13,14 @@ export default function Members() {
   const { t } = useTranslation();
   const { data, reload } = useResource<Member[]>('/members');
   const sites = useResource<Site[]>('/sites').data;
-  const [open, setOpen] = useState<Member | 'new' | null>(null);
+  const [open, setOpen] = useState<Member | 'new' | null>(openedFromHome);
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
   if (!data || !sites) return <p className="muted">{t('common.loading')}</p>;
   const access = (m: Member) => (m.scope === 'all' ? t('members.all') : t('members.sitesCount', { count: m.grants.length }));
   const close = (changed?: boolean, invitation?: { name: string; url: string } | null) => { setOpen(null); if (invitation) setLink(invitation); if (changed) void reload(); };
   return (
     <>
-      <PageHead art={<Art scene="members" />} title={t('members.title')} sub={t('members.sub')}>
+      <PageHead title={t('members.title')} sub={t('members.sub')}>
         <ExportButton list="members" title={t('members.title')} columns={[{ label: t('common.name'), width: 24 }, { label: t('common.email'), width: 32 }, { label: t('members.role'), width: 24 }, { label: t('members.access'), width: 20 }, { label: t('members.status'), width: 18 }, { label: t('members.lastLogin'), width: 16, type: 'date' }]}
           rows={() => data.map((m) => [m.fullName, m.email, t(`roles.${m.role}`), access(m), t(`members.${m.status}`), m.lastLoginAt])} />
         <Button variant="primary" icon="add" onClick={() => setOpen('new')}>{t('members.invite')}</Button>

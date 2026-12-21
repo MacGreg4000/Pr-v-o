@@ -2,7 +2,6 @@ import type { Device } from '@preveo/shared';
 import { Badge, Button, Dialog, Notice, PageHead, Panel, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Art } from '../lib/Art.tsx';
 import { api } from '../lib/api.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
 import { useReady, useSession } from '../lib/session.tsx';
@@ -25,7 +24,7 @@ export function Account() {
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
-      <PageHead art={<Art scene="account" />} title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><Button onClick={() => void signOut()}>{t('nav.logout')}</Button></PageHead>
+      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><Button onClick={() => void signOut()}>{t('nav.logout')}</Button></PageHead>
       <div className="grid">
         <Panel title={t('account.profile')}><form className="stack" onSubmit={saveProfile}>
           <TextField label={t('link.fullName')} value={fullName} onChange={setFullName} autoComplete="name" required />

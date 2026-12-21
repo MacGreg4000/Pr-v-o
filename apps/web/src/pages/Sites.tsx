@@ -2,10 +2,10 @@ import { can, type Site, type SiteInput, SITE_TYPES } from '@preveo/shared';
 import { Badge, Button, Dialog, Empty, Notice, PageHead, Panel, SelectField, Table, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Art } from '../lib/Art.tsx';
 import { api } from '../lib/api.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { useAction, useResource } from '../lib/hooks.ts';
+import { openedFromHome } from '../lib/quick.ts';
 import { useReady, useSession } from '../lib/session.tsx';
 
 const address = (s: Site) => [s.street, [s.postalCode, s.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -14,12 +14,12 @@ export default function Sites() {
   const { t } = useTranslation();
   const { me } = useReady();
   const { data, reload } = useResource<Site[]>('/sites');
-  const [edited, setEdited] = useState<Site | 'new' | null>(null);
+  const [edited, setEdited] = useState<Site | 'new' | null>(openedFromHome);
   const add = can.manageSites(me.role) && me.scope === 'all' && <Button variant="primary" icon="add" onClick={() => setEdited('new')}>{t('sites.new')}</Button>;
   if (!data) return <p className="muted">{t('common.loading')}</p>;
   return (
     <>
-      <PageHead art={<Art scene="sites" />} title={t('sites.title')} sub={t('sites.sub')}>
+      <PageHead title={t('sites.title')} sub={t('sites.sub')}>
         {data.length > 0 && <ExportButton list="sites" title={t('sites.title')} columns={[{ label: t('common.name'), width: 24 }, { label: t('sites.type'), width: 14 }, { label: t('sites.address'), width: 34 }, { label: t('sites.contact'), width: 22 }, { label: t('company.phone'), width: 18 }]}
           rows={() => data.map((s) => [s.name, t(`sites.types.${s.siteType}`), address(s), s.contactName, s.contactPhone])} />}
         {data.length > 0 && add}

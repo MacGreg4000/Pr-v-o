@@ -1,8 +1,7 @@
-import { Avatar, Badge, Button, Checkbox, Notice, PageHead, Panel, SelectField, Table, TextField } from '@preveo/ui';
+import { Avatar, Badge, Button, Checkbox, Notice, PageHead, Panel, SelectField, Table, TextField, Tile } from '@preveo/ui';
 import { brand } from '@preveo/ui-tokens';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Art } from '../lib/Art.tsx';
 import { applyTheme } from '../lib/theme.ts';
 
 /** Atelier de design, en développement seulement : http://localhost:5173/design */
@@ -24,7 +23,7 @@ export default function Design() {
       <Panel title="Badge, Avatar, Notice"><div className="row">{(['neutral', 'success', 'warning', 'danger'] as const).map((v) => <Badge key={v} tone={v}>{v}</Badge>)}<Avatar name="Claire" /></div>{(['success', 'warning', 'danger'] as const).map((v) => <Notice key={v} tone={v}>{v}</Notice>)}</Panel>
       <Panel title="Field"><div className="grid"><TextField label="TextField" hint="hint" defaultValue="" onChange={() => {}} /><TextField label="TextField" error="error" defaultValue="" onChange={() => {}} /></div><Checkbox label="Checkbox" checked onChange={() => {}} /></Panel>
       <Panel title="Table"><Table caption="Table" rows={['A', 'B']} rowKey={(r) => r} columns={[{ label: 'Colonne', cell: (r) => r }, { label: 'Badge', cell: () => <Badge tone="success">ok</Badge> }]} /></Panel>
-      <Panel title="Art">{(["home", "teams", "members", "sites", "company", "account"] as const).map((s) => <PageHead key={s} title={s} art={<Art scene={s} />} />)}</Panel>
+      <Panel title="Tile"><div className="row">{(["home", "teams", "members", "bureau", "entrepot", "atelier", "commerce", "chantier", "autre"] as const).map((i) => <Tile key={i} icon={i} />)}</div></Panel>
     </main>
   );
 }

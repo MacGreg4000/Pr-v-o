@@ -6,6 +6,8 @@ import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { navigation } from './config/navigation.ts';
 import { Cover } from './lib/Cover.tsx';
+import { Mark } from './lib/Mark.tsx';
+import { ThemeButton } from './lib/ThemeButton.tsx';
 import { logoUrl, useReady, useSession } from './lib/session.tsx';
 import { Account } from './pages/Account.tsx';
 import { Home } from './pages/Home.tsx';
@@ -42,25 +44,20 @@ function Shell() {
   const logo = logoUrl(company);
   return (
     <div className="app">
-      <header className="bar">
-        <div className="identity">
-          {logo && <img src={logo} alt={t('company.logoAlt', { name: company!.name })} />}
-          <div><p className="wordmark">{brand.appName}</p>
-            {me.organizations.length > 1
-              ? <select aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
-              : <p className="company-name">{company?.name}</p>}
-          </div>
-        </div>
+      <aside className="rail glass">
+        <NavLink to="/" className="brand" aria-label={brand.appName}>{logo ? <img src={logo} alt="" /> : <Mark />}</NavLink>
+        <p className="brand-name"><strong>{brand.appName}</strong><small>{company?.name}</small></p>
         <nav aria-label={t('nav.main')}>
-          {items.map((n) => <NavLink key={n.path} to={n.path} end={n.path === '/'}><Icon name={n.icon} />{t(`nav.${n.label}`)}</NavLink>)}
-          <NavLink to="/compte" className="only-mobile"><Icon name="account" />{t('nav.account')}</NavLink>
+          {items.map((n) => <NavLink key={n.path} to={n.path} end={n.path === '/'} className="bubble"><span className="bubble-body"><Icon name={n.icon} /><span className="bubble-name">{t(`nav.${n.label}`)}</span></span></NavLink>)}
         </nav>
-        <div className="me">
-          <NavLink to="/compte"><Avatar name={me.user.fullName} /><span><strong>{me.user.fullName}</strong><small>{t(`roles.${me.role}`)}</small></span></NavLink>
-          <button type="button" onClick={() => void signOut()}>{t('nav.logout')}</button>
+        <div className="rail-end">
+          <ThemeButton />
+          <button type="button" className="bubble logout" onClick={() => void signOut()}><span className="bubble-body"><Icon name="logout" /><span className="bubble-name">{t('nav.logout')}</span></span></button>
+          <NavLink to="/compte" className="bubble account"><span className="bubble-body"><Avatar name={me.user.fullName} /><span className="bubble-name">{me.user.fullName}</span></span></NavLink>
         </div>
-      </header>
+      </aside>
       <main className="content">
+        {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
         {needRefresh && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={() => void updateServiceWorker(true)}>{t('update.reload')}</Button></div>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>

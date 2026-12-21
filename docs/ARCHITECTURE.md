@@ -51,7 +51,7 @@ L'app sœur (`AppBTP/visite-chantier`) est une app Expo : ses composants d'écra
 | Schéma SQLite | À refaire selon `SCHEMA.md` |
 
 ### Charte commune
-> **Remplacé par D41** : la partie visuelle ci-dessous n'est plus suivie, l'app a sa propre direction « Signalisation ».
+> **Remplacé par D43** : la partie visuelle ci-dessous n'est plus suivie, l'app reprend le design d'OpenBTP.
 
 BTP-Report est la **référence visuelle** de la famille. `packages/ui-tokens` reprend `theme/index.ts` sans le modifier :
 

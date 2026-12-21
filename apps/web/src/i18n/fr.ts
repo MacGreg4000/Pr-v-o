@@ -19,10 +19,11 @@ export const fr = {
     recoveryTitle: 'Vos codes de secours', recovery: "Chaque code sert une seule fois, si vous perdez votre téléphone. Ils ne seront plus jamais affichés.", kept: 'Je les ai mis en lieu sûr', qr: 'Code à scanner',
     confirmTitle: 'Confirmez que c\'est bien vous', confirm: 'Modifier des droits demande un code récent.',
   },
-  nav: { home: 'Accueil', teams: 'Équipes', sites: 'Sites', members: 'Membres', company: 'Entreprise', account: 'Compte', logout: 'Se déconnecter', main: 'Menu principal', organization: 'Entreprise affichée' },
+  nav: { home: 'Accueil', teams: 'Équipes', sites: 'Sites', members: 'Membres', company: 'Entreprise', account: 'Compte', logout: 'Se déconnecter', main: 'Menu principal', organization: 'Entreprise affichée', light: 'Mode clair', dark: 'Mode sombre' },
   roles: { admin: 'Administrateur', editor: 'Conseiller en prévention', contributor: 'Responsable', reader: 'Lecture seule' },
   roleHelp: { admin: 'Gère tout, y compris les membres et les paramètres.', editor: 'Crée visites, rapports et inventaires.', contributor: 'Lit les rapports et met à jour les actions qui lui sont confiées.', reader: 'Consulte sans rien modifier.' },
   home: {
+    seeAll: 'Tout voir', sitesCount: 'Sites', peopleCount: 'Personnes', unitsCount: 'Équipes et services', newSite: 'Nouveau site', invite: 'Inviter un collègue', newTeam: 'Nouvelle équipe', look: 'Logo et couleur', quick: 'Accès rapides',
     hello: 'Bonjour, {{name}}', setup: 'Mettez votre entreprise en route', progress: '{{done}} sur {{total}} étapes terminées', ready: 'Votre entreprise est prête', readySub: 'Les visites, inventaires et échéances arrivent dans les prochaines versions.',
     identity: "Coordonnées de l'entreprise", identitySub: 'Reprises en tête de tous vos documents', logo: 'Logo', logoSub: "Affiché dans l'app et sur les PDF", site: 'Premier site', siteSub: 'Bureau, atelier, entrepôt, chantier…', member: 'Premier collègue invité', memberSub: "Chacun avec son propre accès", team: 'Services et responsables', teamSub: 'Pour savoir qui suit quelles actions',
     done: 'Fait', todo: 'À faire', sites: 'Vos sites', team2: 'Votre équipe', noSite: "Aucun site ne vous est encore ouvert. Demandez à votre administrateur.", noTeam: "Vous n'êtes responsable d'aucune équipe.", managed: 'Personnes que vous suivez',
@@ -30,7 +31,7 @@ export const fr = {
   company: {
     title: 'Entreprise', sub: 'Ces informations figurent sur tous vos documents et exports.', identity: 'Coordonnées', legalForm: 'Forme juridique', bce: 'Numéro BCE', street: 'Rue et numéro', postalCode: 'Code postal', city: 'Ville', phone: 'Téléphone', website: 'Site web', websiteHint: 'Commence par https://', footer: 'Pied de page des documents',
     logo: 'Logo', logoSub: 'PNG, JPEG ou WebP, 2 Mo maximum.', logoAlt: 'Logo de {{name}}', chooseLogo: 'Choisir une image', noLogo: 'Votre logo',
-    look: 'Apparence', lookSub: "Une seule couleur pilote toute l'app et les PDF.", defaultColor: 'Couleur de base', custom: 'Autre couleur', tooLight: 'Couleur trop claire : le texte blanc serait illisible.', colors: { blue: 'Bleu', teal: 'Bleu canard', green: 'Vert', violet: 'Violet', graphite: 'Graphite' },
+    look: 'Apparence', lookSub: "Une seule couleur pilote toute l'app et les PDF.", defaultColor: 'Couleur de base', custom: 'Autre couleur', tooLight: 'Couleur trop claire : le texte blanc serait illisible.', colors: { blue: 'Bleu', teal: 'Bleu canard', green: 'Vert', orange: 'Orange', red: 'Rouge', pink: 'Rose', violet: 'Violet', graphite: 'Graphite' },
     prevention: 'Prévention', sector: 'Secteur', employees: 'Nombre de travailleurs', group: 'Groupe', groupHint: "À déterminer selon l'art. II.1-2 du Code : l'app ne le devine pas.", unknown: 'À compléter', consultation: 'Organe de concertation', consultations: { cppt: 'CPPT', union_delegation: 'Délégation syndicale', direct: 'Participation directe' }, sepp: 'Service externe (SEPP)',
     escalation: 'Remontée des retards', escalationHint: 'Nombre de jours de retard avant de prévenir le responsable. Vide : pas de remontée.',
   },
