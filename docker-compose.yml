@@ -1,0 +1,43 @@
+name: preveo
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: preveo
+      POSTGRES_USER: preveo_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancer « node scripts/init-env.mjs »}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "preveo_admin", "-d", "preveo"]
+      interval: 3s
+      retries: 20
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      DATABASE_URL: postgres://preveo_app:${APP_DB_PASSWORD:?}@db:5432/preveo
+      MIGRATION_DATABASE_URL: postgres://preveo_admin:${POSTGRES_PASSWORD:?}@db:5432/preveo
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:?}
+      ORGANIZATION_NAME: ${ORGANIZATION_NAME:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Prévéo <no-reply@exemple.test>}
+      MEDIA_DIR: /data/media
+    volumes: [media:/data/media]
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    # Par défaut, visible seulement sur cette machine. Voir README avant de changer APP_BIND.
+    ports: ["${APP_BIND:-127.0.0.1}:${APP_PORT:-8088}:80"]
+volumes:
+  db:
+  media:
