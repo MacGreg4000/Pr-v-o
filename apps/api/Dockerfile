@@ -7,6 +7,8 @@ COPY packages/shared/package.json packages/shared/
 RUN pnpm install --prod --frozen-lockfile --filter "@preveo/api..."
 COPY packages/shared packages/shared
 COPY apps/api apps/api
+# Les partages Synology donnent parfois des droits trop fermés aux fichiers copiés.
+RUN chmod a+rX /app package.json && find apps packages -name node_modules -prune -o -exec chmod a+rX {} +
 RUN mkdir -p /data/media && chown node:node /data/media
 USER node
 WORKDIR /app/apps/api

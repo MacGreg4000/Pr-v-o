@@ -48,21 +48,24 @@ Les textes sont dans `apps/web/src/i18n/fr.ts`.
 
 ## Installer sur le NAS (port 8088)
 
-Sur l'ordinateur, avec l'adresse exacte tapée dans le navigateur, sans `/` final :
+Sur Synology, toutes les commandes se lancent avec `sudo`. Rien d'autre que Docker et Git n'est nécessaire. L'adresse est celle tapée dans le navigateur, sans `/` final.
 
 ```bash
-node scripts/init-env.mjs nas https://preveo.exemple.test
+cd /volume1/docker
+sudo git clone https://github.com/MacGreg4000/Pr-v-o.git preveo
+cd preveo
+sudo docker run --rm -v "$PWD":/app -w /app node:26-alpine node scripts/init-env.mjs nas https://preveo.exemple.test
+sudo mv .env.nas .env
+sudo vi .env
+sudo docker compose up -d --build --wait
 ```
 
-1. Dans `.env.nas`, remplacer `ORGANIZATION_NAME`, `ADMIN_NAME` et `ADMIN_EMAIL` **avant** le premier démarrage : ils ne sont lus qu'une fois.
-2. Sur le NAS, cloner le dépôt, puis y copier `.env.nas` sous le nom `.env`. Ce fichier n'est jamais dans Git.
-3. Sur le NAS, dans ce dossier : `docker compose up -d --build --wait`.
-4. Diriger le proxy https du NAS vers `http://localhost:8088`.
+Dans `.env`, remplacer `ORGANIZATION_NAME`, `ADMIN_NAME` et `ADMIN_EMAIL` **avant** le premier démarrage : ils ne sont lus qu'une fois. Diriger ensuite le proxy https vers `http://localhost:8088`.
 
 **Mettre à jour**, dans le même dossier, après une sauvegarde de la base :
 
 ```bash
-git pull --ff-only && docker compose up -d --build --wait
+sudo git pull --ff-only && sudo docker compose up -d --build --wait
 ```
 
 Les données et `.env` sont conservés ; les migrations de la base s'appliquent seules.
