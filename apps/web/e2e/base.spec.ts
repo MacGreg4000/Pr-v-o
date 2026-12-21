@@ -1,0 +1,185 @@
+import { readFileSync } from 'node:fs';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { Secret, TOTP } from 'otpauth';
+
+const PASSWORD = process.env.E2E_PASSWORD!;
+const ADMIN = 'claire.d@exemple.test';
+const SHOTS = process.env.E2E_SHOTS;
+const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+const totp = (secret: string) => new TOTP({ secret: Secret.fromBase32(secret) });
+
+/** Toute erreur de la console ou de la politique de sécurité fait échouer le test. */
+async function open(browser: Browser, options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) problems.push(m.text()); });
+  return { page, context, problems };
+}
+async function signIn(page: Page, email: string, password = PASSWORD) {
+  await page.goto('/');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+}
+const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+test('de la première connexion aux exports', async ({ browser }) => {
+  const { page, problems } = await open(browser);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+  // Aucun nom de membre ni d'entreprise avant la connexion.
+  expect(await page.locator('body').innerText()).not.toMatch(/Claire|Karim|Sophie|Marc|Entreprise Exemple/);
+  await shot(page, '01-connexion');
+  await signIn(page, ADMIN, 'mauvais');
+  await expect(page.getByRole('alert')).toHaveText('Adresse ou mot de passe incorrect.');
+
+  await signIn(page, ADMIN);
+  await expect(page.getByRole('heading', { name: 'Protégez votre compte' })).toBeVisible();
+  const secret = await page.getByTestId('secret').innerText();
+  await expect(page.getByRole('img', { name: 'Code à scanner' })).toBeVisible();
+  await shot(page, '02-code');
+  await page.getByLabel("Tapez le code affiché par l'application :").fill(totp(secret).generate());
+  await page.getByRole('button', { name: 'Activer le code' }).click();
+  await expect(page.getByTestId('recovery').locator('li')).toHaveCount(10);
+  const recovery = await page.getByTestId('recovery').locator('li').allInnerTexts();
+  await page.getByLabel('Je les ai mis en lieu sûr').check();
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
+  await expect(page.getByText('étapes terminées')).toBeVisible();
+  await noOverflow(page);
+  await shot(page, '03-accueil');
+
+  await test.step('entreprise : logo, couleur, BCE', async () => {
+    await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
+    await page.getByTestId('logo').setInputFiles('public/icon-512.png');
+    await expect(page.locator('.logo-box img')).toBeVisible();
+    expect(await page.locator('.side img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Vert' }).click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#1c6b45');
+    await page.getByLabel('Numéro BCE').fill('0123456700');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('alert')).toContainText('Numéro BCE incorrect');
+    await page.getByLabel('Numéro BCE').fill('0000.000.000');
+    await page.getByLabel('Téléphone').fill('02 000 00 00');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.locator('.toast')).toHaveText('Enregistré');
+    await noOverflow(page);
+    await shot(page, '04-entreprise');
+  });
+
+  await test.step('sites', async () => {
+    await page.getByRole('link', { name: 'Sites' }).click();
+    await page.getByRole('button', { name: 'Nouveau site' }).click();
+    await page.getByLabel('Nom', { exact: true }).fill('=1+1 Écluse');
+    await page.getByLabel('Type').selectOption('chantier');
+    await page.getByLabel('Code postal').fill('5000');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByRole('cell', { name: '=1+1 Écluse' })).toBeVisible();
+    await shot(page, '05-sites');
+    for (const [name, ext, magic] of [['PDF', 'pdf', '%PDF'], ['Tableur Excel', 'xlsx', 'PK'], ['CSV', 'csv', '\ufeffNom;Type']] as const) {
+      await page.getByRole('button', { name: 'Exporter' }).click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: new RegExp(name) }).click()]);
+      expect(file.suggestedFilename()).toMatch(new RegExp(`^sites-\\d{4}-\\d\\d-\\d\\d\\.${ext}$`));
+      const data = readFileSync((await file.path())!);
+      expect(data.toString('utf8').startsWith(magic)).toBe(true);
+      if (ext === 'csv') expect(data.toString('utf8')).toContain("'=1+1 Écluse;Chantier;5000");
+      if (SHOTS) await file.saveAs(`${SHOTS}/sites.${ext}`);
+    }
+  });
+
+  let link = '';
+  await test.step('inviter un collègue limité à un site', async () => {
+    await page.getByRole('link', { name: 'Membres' }).click();
+    await page.getByRole('button', { name: 'Inviter' }).click();
+    await page.getByLabel('Nom', { exact: true }).fill('Lina T.');
+    await page.getByLabel('Adresse e-mail').fill('lina.t@exemple.test');
+    await page.getByLabel('Rôle').selectOption('editor');
+    await page.getByLabel('Accès').selectOption('assigned');
+    await page.getByLabel('Atelier Nord').selectOption('write');
+    // Le serveur réclame un code récent : l'app le demande, puis reprend l'envoi sans rien perdre.
+    await page.route('**/api/members', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 403, json: { error: { code: 'confirm_code_required' } } }) : route.fallback()), { times: 1 });
+    await page.route('**/api/me/confirm', (route) => route.fulfill({ json: { ok: true } }), { times: 1 });
+    await page.getByRole('button', { name: "Envoyer l'invitation" }).click();
+    await page.getByRole('dialog', { name: "Confirmez que c'est bien vous" }).getByLabel('Code').fill('000000');
+    await page.getByRole('button', { name: 'Valider' }).click();
+    link = await page.getByTestId('invite-link').inputValue();
+    expect(link).toMatch(/\/lien#[\w-]{43}$/);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await expect(page.getByRole('row', { name: /Lina T\./ })).toContainText('Invitation envoyée');
+    await noOverflow(page);
+    await shot(page, '06-membres');
+  });
+
+  await test.step('hiérarchie', async () => {
+    await page.getByRole('link', { name: 'Équipes' }).click();
+    await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
+    await page.getByLabel('Nom', { exact: true }).fill('Équipe montage');
+    await page.getByLabel('Type').selectOption('team');
+    await page.getByLabel('Rattachée à').selectOption({ label: 'Production' });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('button', { name: /^Équipe montage/ }).click();
+    await page.getByLabel('Ajouter une personne').selectOption({ label: 'Lina T.' });
+    await page.getByLabel('Fonction').fill('Monteuse');
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText('Monteuse')).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    // Le SIPP doit rester sous la direction : l'app prévient, sans bloquer.
+    await page.getByRole('button', { name: /^SIPP/ }).click();
+    await page.getByLabel('Rattachée à').selectOption({ label: 'Logistique' });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('relever directement de la direction')).toBeVisible();
+    await page.getByRole('button', { name: /^SIPP/ }).click();
+    await page.getByLabel('Rattachée à').selectOption({ label: 'Direction' });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('relever directement de la direction')).toBeHidden();
+    await noOverflow(page);
+    await shot(page, '07-equipes');
+  });
+
+  await test.step("l'invitée choisit son mot de passe et ne voit que son site", async () => {
+    const guest = await open(browser, { viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+    await guest.page.goto(link);
+    await expect(guest.page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
+    expect(guest.page.url()).not.toContain('#');
+    await guest.page.getByLabel('Nouveau mot de passe').fill('phrase-de-lina-2027');
+    await guest.page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
+    await guest.page.getByRole('button', { name: 'Aller à la connexion' }).click();
+    await signIn(guest.page, 'lina.t@exemple.test', 'phrase-de-lina-2027');
+    await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
+    await shot(guest.page, '08-telephone-accueil');
+    await expect(guest.page.getByRole('link', { name: 'Membres' })).toHaveCount(0);
+    await guest.page.getByRole('link', { name: 'Sites' }).click();
+    await expect(guest.page.getByText('Atelier Nord')).toBeVisible();
+    await expect(guest.page.getByText('Entrepôt Est')).toHaveCount(0);
+    await expect(guest.page.getByRole('button', { name: 'Modifier' })).toBeVisible();
+    await expect(guest.page.getByRole('button', { name: 'Nouveau site' })).toHaveCount(0);
+    await noOverflow(guest.page);
+    await shot(guest.page, '09-telephone-sites');
+    await guest.page.getByRole('link', { name: 'Équipes' }).click();
+    await noOverflow(guest.page);
+    await shot(guest.page, '10-telephone-equipes');
+    await guest.page.goto('/entreprise');
+    await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
+    await guest.page.goto(link);
+    await guest.page.reload();
+    await expect(guest.page.getByText("n'est plus valable")).toBeVisible();
+    expect(guest.problems).toEqual([]);
+    await guest.context.close();
+  });
+
+  await test.step('nouvelle connexion avec un code de secours', async () => {
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await signIn(page, ADMIN);
+    await page.getByLabel('Code', { exact: true }).fill(recovery[0]!);
+    await shot(page, '11-connexion-code');
+    await page.getByRole('button', { name: 'Valider' }).click();
+    await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
+    await page.getByRole('link', { name: /Claire D\./ }).click();
+    await expect(page.getByText('Cet appareil')).toBeVisible();
+    await noOverflow(page);
+    await shot(page, '12-compte');
+  });
+  expect(problems).toEqual([]);
+});

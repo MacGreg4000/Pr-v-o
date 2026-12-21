@@ -1,0 +1,22 @@
+import { brand } from '@preveo/ui-tokens';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    { name: 'app-name', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', brand.appName) },
+    VitePWA({
+      registerType: 'prompt',
+      manifest: {
+        name: brand.appName, short_name: brand.appName, lang: 'fr', start_url: '/', display: 'standalone',
+        theme_color: brand.color, background_color: brand.color,
+        icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })),
+      },
+      // Jamais de réponse de l'API en cache ; le moteur PDF est chargé à la demande.
+      workbox: { navigateFallbackDenylist: [/^\/api/], globIgnores: ['**/pdf-*.js'], runtimeCaching: [] },
+    }),
+  ],
+  server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3000' } },
+});
