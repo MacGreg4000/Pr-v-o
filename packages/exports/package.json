@@ -1,0 +1,9 @@
+{
+  "name": "@preveo/exports",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./pdf": "./src/pdf.ts" },
+  "scripts": { "typecheck": "tsc -p .", "test": "vitest run" },
+  "dependencies": { "pdfmake": "^0.3.16" }
+}

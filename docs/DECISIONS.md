@@ -1,0 +1,63 @@
+# DECISIONS — Choix faits et points ouverts
+
+Journal des décisions. Ajouter une ligne à chaque choix structurant. La version initiale du dossier (avant le 21/12/2026) est conservée dans `dossier-claude-code-prevention.zip`.
+
+## Décisions du 21/12/2026
+
+| # | Décision | Raison | Remplace |
+|---|---|---|---|
+| D1 | Cible : le SIPP dans son entreprise, pas les consultants | Décision de Grégory du 21/12/2026 | Consultant multi-clients |
+| D2 | Mobile en Expo, web en ligne pour le bureau | Rapport remis sans réseau, reprise de BTP-Report, stockage local plus fiable | PWA React + Dexie |
+| D3 | Organisation abonnée au-dessus de l'entité juridique | Isolation entre abonnés ; permet les groupes sans refonte. Entité unique invisible à l'écran | `company_id` seul |
+| D4 | RLS + clés composites en plus de la garde API | Un seul oubli de filtre exposerait un autre client | Garde API seule |
+| D5 | Curseur `sync_version` attribué sous verrou | `updated_at` peut sauter des lignes lors d'écritures simultanées | Curseur `updated_at` |
+| D6 | Fusion par champ et conflits conservés | Un vieux téléphone écrasait des données plus récentes | Dernier arrivé gagne |
+| D7 | Jamais d'effacement de données non synchronisées | La purge à 14 jours pouvait détruire des visites | Purge automatique totale |
+| D8 | PDF de visite sur l'appareil, plans sur le serveur | Remise sur place | Tout sur le serveur |
+| D9 | Rapports versionnés, signature liée à une version | Une signature doit porter sur un document figé | Signature sur la visite |
+| D10 | Analyse des risques avant PGP/PAA | Le PGP doit contenir l'évaluation des risques (art. I.2-8) et le PAA se base sur le PGP (art. I.2-9) | PAA tiré des seules actions |
+| D11 | Enquête annuelle approfondie = échéance | Art. II.1-6 §1er 1° c) | « Pas de visite annuelle » |
+| D12 | Droits par rôle et par site, en lecture ou en écriture | Les rapports sont partagés entre collègues | Rôles `owner`, `advisor`, `viewer` |
+| D13 | Sessions révocables en base | Téléphone perdu | JWT de 30 jours |
+| D14 | Node 26 LTS | Node 20 n'est plus maintenu | Node 20 |
+| D15 | VPS européen avant toute donnée d'un tiers | Disponibilité, sauvegardes et responsabilité de sous-traitant | NAS pour les premiers clients |
+| D16 | Partage par défaut dans l'entreprise, aucun entre entreprises | Décision de Grégory du 21/12/2026 | Partage explicite uniquement |
+| D17 | Design identique à BTP-Report : verre, dégradés bleus et couleurs de statut compris | Décision de Grégory du 21/12/2026 ; famille d'apps | Prévéo sans verre ni dégradé |
+| D18 | Abonnement par entreprise, lecteurs gratuits (hypothèse) | Faire payer chaque lecteur freinerait le partage | Prix par professionnel |
+| D19 | Inventaires, paramètres et import de départ dans la V1 | Demande de Grégory : tout doit être utilisable dès le départ | Équipements minimaux, sans écran de réglage |
+| D20 | Délai légal affiché et bloqué ; délai utilisé modifiable, avec motif s'il dépasse la loi | Réglable sans masquer une obligation | Périodicité libre |
+| D21 | Une checklist par type d'inventaire, un seul rapport par tournée | Contrôler 40 échelles ne doit pas produire 40 PDF | Contrôle élément par élément |
+| D22 | Tableau global calculé par une vue, jamais stocké | Une seule vérité, toujours à jour | Table de synthèse |
+| D23 | Import en Markdown préparé par une IA externe ; doute = « À trier » | L'entreprise choisit son IA, et rien n'est clôturé par supposition | Encodage manuel |
+| D24 | Registres nominatifs de santé exclus, même quand la loi les impose | Secret professionnel et données de santé | — |
+| D25 | Un seul classement visible : les dix livres du Code, plusieurs possibles par objet | Demande de Grégory ; langage connu des conseillers | `wellbeing_domain` sur les constats |
+| D26 | Tableau de bord sur le web, « À faire » sur mobile | Demande de Grégory ; chaque chiffre ouvre sa liste, aucun score | Même accueil partout |
+| D27 | **Une seule webapp installable (PWA)** pour téléphone et ordinateur ; app native plus tard si besoin | Décision de Grégory du 21/12/2026 : un seul code, accès partout, pas de magasin d'applications | D2 : Expo + web. Prix accepté : pas de chiffrement propre à l'app ni d'envoi en arrière-plan |
+| D28 | Un seul moteur PDF, `pdfmake`, dans le navigateur et sur le serveur | Une mise en page à maintenir au lieu de deux | D8 : `expo-print` |
+| D29 | Tableau de bord visuel par rôle, réglable par personne, sans score de conformité | Décision de Grégory du 21/12/2026 | D26 |
+| D30 | Code à 6 chiffres obligatoire pour `admin`, imposable à tous | Accès depuis tout navigateur : le mot de passe seul ne suffit plus | Mot de passe seul |
+| D31 | Animation d'installation à l'ouverture dans un navigateur simple | Demande de Grégory ; l'installation protège aussi les données hors réseau | Simple texte d'aide |
+| D32 | Page de connexion où l'on tape e-mail et mot de passe ; aucune liste de membres | Décision de Grégory du 21/12/2026 ; ne révèle aucun compte | Choix d'une personne |
+| D33 | Hiérarchie en arbre, séparée des rôles | Demande de Grégory ; être chef ne doit pas donner de droits d'administration | Responsable simple sur l'action |
+| D34 | Design provisoire, entièrement piloté par `ui-tokens` et des composants | Demande de Grégory : il sera revu. Complète D17 | Styles dans les écrans |
+| D35 | Tout export en PDF et tableur, avec identité de l'entreprise, à partir d'une seule définition de colonnes | Demande de Grégory | CSV seul |
+| D36 | Écriture `.xlsx` par notre propre code (`packages/exports`), environ 100 lignes sans dépendance | Nos tableaux sont simples ; rien à surveiller ni à mettre à jour. Clôt O13 | SheetJS, ExcelJS |
+| D37 | Freins de connexion en mémoire : 30 s après 5 échecs, doublés jusqu'à 15 min | Un seul serveur API en V1 ; à passer en base ou Redis avant d'en lancer deux. Un redémarrage les remet à zéro | Verrouillage définitif du compte |
+| D38 | Node exécute directement le TypeScript de l'API | Pas d'étape de compilation, traces d'erreur exactes. Interdit `enum` et `namespace` | Compilation `tsc` ou `esbuild` |
+| D39 | Sans serveur d'e-mail, le lien d'invitation s'affiche à l'administrateur ; celui de réinitialisation va dans le journal du serveur | Essayer l'app à la maison sans rien configurer | E-mail obligatoire dès le départ |
+| D40 | Base codée avant les entretiens de l'étape 0 | Décision de Grégory du 21/12/2026. L'étape 0 reste à faire avant les modules métier | Tout attendre |
+
+## Points ouverts
+
+O2, O3, O4 et O9 ont été tranchés le 21/12/2026 (D1, D16, D17), O13 aussi (D36).
+
+| # | Question | À trancher par | Avant |
+|---|---|---|---|
+| O1 | La demande existe-t-elle au prix visé ? | Entretiens (`TODO.md`, étape 0) | Tout code produit |
+| O5 | Rapport trimestriel du SIPP pour le groupe D ? L'art. II.1-6 vise les employeurs de moins de 50 travailleurs hors groupe B, l'art. II.1-9 ne parle que du groupe C | Juriste ou SPF Emploi | Moteur d'échéances |
+| O6 | Durées de conservation des photos et rapports de visite | Juriste | Premier pilote |
+| O11 | Périodicités à confirmer : RGIE, ascenseurs, appareils sous pression, rayonnages ; REACH art. 31 et 36 | SECT ou juriste, textes officiels | Catalogue livré aux clients |
+| O10 | Quelle IA conseiller aux clients pour l'import, avec quel contrat (données de l'entreprise, hébergement, pas d'entraînement) ? | Juriste | Premier pilote |
+| O7 | Sans objet tant qu'il n'y a pas d'app native (D27). Rouvrir avant toute publication sur l'App Store : règles 3.1.3 sur la vente d'abonnement | — | App native |
+| O12 | « Charge par personne » : information des travailleurs et avis éventuel du CPPT ou de la délégation avant activation ? | Juriste | Premier pilote |
+| O8 | Nom : « Prévéo » est proche de Preventeo et de PrevPilot | Recherche BOIP et EUIPO | Logo et domaine |
