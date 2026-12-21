@@ -1,0 +1,48 @@
+ok refusé : accès en double [23505]
+ok refusé : accès à un site d'une autre entité [23503]
+ok refusé : constat vers visite autre entreprise [23503]
+ok refusé : SEPP dirige SIPP [23514]
+ok refusé : signature sans nom [23514]
+ok anonymisation
+ok refusé : DELETE métier [42501]
+ok refusé : UPDATE audit [42501]
+revision=2 attendu|2|9|9
+ok refusé : échéance en double [23505]
+score=126 attendu|126.000000
+ok refusé : PGP de 4 ans [23514]
+B voit (1,1,0) attendu|1|1|0
+B modifie 0 attendu|0
+ok refusé : B insère dans A [42501]
+sans contexte (0,0,0) attendu|0|0|0
+liens valide=1 revoque=0 attendu|1|0
+tables|41
+ok refusé : numéro interne en double [23505]
+ok refusé : au-delà du légal sans motif [23514]
+ok refusé : rapport émis sans PDF [23514]
+attendu never,up,failed,overdue,soon,missing,overdue|E1=never_done, E2=up_to_date, E3=failed, E4=overdue, E5=due_soon, E6=periodicity_missing, E7=overdue|7
+E3 corrigé = up_to_date attendu|up_to_date
+ok refusé : échéance légale désactivée sans motif [23514]
+ok refusé : contrôle périodique sans élément [23514]
+ok refusé : import en double [23505]
+ok refusé : livre XI [23514]
+ok refusé : livre NULL [23514]
+rapports III=1 VIII=1 III|VIII=1 IV=4 tous=5 attendu|1|1|1|4|5
+inventaire IV=6 IX=1 attendu|6|1
+B voit 0 rapport attendu|0
+ok refusé : TOTP sans secret [23514]
+prefs vues par B 0 attendu|0
+ok refusé : prefs dans une autre organisation [42501]
+sous c1=c2,c3,c4,c5 attendu|c2,c3,c4,c5
+sous c2=c3,c4 attendu|c3,c4
+sous c5=0 attendu|0
+ok refusé : hiérarchie en boucle [23514]
+ok refusé : hiérarchie sur soi-même [23514]
+ok refusé : hiérarchie second sommet [23505]
+ok refusé : hiérarchie second SIPP [23505]
+après déplacement sous c5=c3,c4 attendu|c3,c4
+ok refusé : identité logo inconnu [23503]
+ok refusé : identité couleur [23514]
+ok refusé : identité site web [23514]
+B hiérarchie 0 attendu|0
+lien expiré=0 attendu|0
+vues|2
