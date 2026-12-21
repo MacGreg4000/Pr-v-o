@@ -30,7 +30,7 @@ export function companyRoutes(app: FastifyInstance, s: Services) {
     }
     if (!Object.keys(body).length) return { ok: true };
     await inOrg(s, c, async (tx) => {
-      await tx.update(companies).set({ ...body, ...(body.consultationBody ? { hasCppt: body.consultationBody === 'cppt' } : {}) }).where(eq(companies.id, c.companyId));
+      await tx.update(companies).set({ ...body, ...(body.consultationBody === undefined ? {} : { hasCppt: body.consultationBody && body.consultationBody === 'cppt' }) }).where(eq(companies.id, c.companyId));
       await audit(tx, c, 'update', 'company', c.companyId);
     });
     return { ok: true };

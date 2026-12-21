@@ -2,6 +2,7 @@ node_modules/
 dist/
 volumes/
 .env
+.env.nas
 .DS_Store
 *.log
 test-results/

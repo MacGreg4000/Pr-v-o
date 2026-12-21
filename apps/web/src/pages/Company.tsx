@@ -65,7 +65,7 @@ export default function Company() {
             {text('sector', t('company.sector'))}
             <TextField label={t('company.employees')} type="number" min={0} value={v.employeeCount ?? ''} onChange={(x) => setV({ ...v, employeeCount: number(x) })} />
             <SelectField label={t('company.group')} hint={t('company.groupHint')} value={v.groupCode ?? ''} onChange={(x) => setV({ ...v, groupCode: (x || null) as CompanyData['groupCode'] })} options={[['', t('company.unknown')], ...GROUP_CODES.map((g) => [g, g] as const)]} />
-            <SelectField label={t('company.consultation')} value={v.consultationBody} onChange={(x) => setV({ ...v, consultationBody: x as CompanyData['consultationBody'] })} options={CONSULTATION_BODIES.map((c) => [c, t(`company.consultations.${c}`)] as const)} />
+            <SelectField label={t('company.consultation')} value={v.consultationBody ?? ''} onChange={(x) => setV({ ...v, consultationBody: (x || null) as CompanyData['consultationBody'] })} options={[['', t('company.unknown')], ...CONSULTATION_BODIES.map((c) => [c, t(`company.consultations.${c}`)] as const)]} />
             {text('seppName', t('company.sepp'))}
             <TextField label={t('company.escalation')} hint={t('company.escalationHint')} type="number" min={1} max={90} value={v.escalateAfterDays ?? ''} onChange={(x) => setV({ ...v, escalateAfterDays: number(x) })} />
           </div>

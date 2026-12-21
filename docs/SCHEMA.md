@@ -1,6 +1,6 @@
 # SCHEMA — Modèle de données : 5 migrations initiales
 
-SQL PostgreSQL 16, exécutable dans l'ordre `0001` → `0005`. Exécuté sur `postgres:16-alpine` le 21/12/2026 avec les contrôles du §8 (non testés à ce stade : lien expiré, écritures simultanées). Le schéma Drizzle (`apps/api/src/db/schema/*.ts`) doit refléter ce SQL. Les raisons des choix sont dans `DECISIONS.md`.
+SQL PostgreSQL 16, exécutable dans l'ordre `0001` → `0006`. Exécuté sur `postgres:16-alpine` le 21/12/2026 avec les contrôles du §8 (non testés à ce stade : lien expiré, écritures simultanées). Le schéma Drizzle (`apps/api/src/db/schema/*.ts`) doit refléter ce SQL. Les raisons des choix sont dans `DECISIONS.md`.
 
 ## 1. Conventions
 
@@ -1132,6 +1132,21 @@ REVOKE INSERT, UPDATE ON catalog_checklists, retention_policies FROM preveo_app;
 **Rôles de connexion.** L'utilisateur créé par l'image Docker PostgreSQL est superutilisateur : il **contourne le RLS** et ne sert qu'aux migrations et à lister les organisations pour les tâches planifiées. L'API se connecte toujours avec `preveo_app`. `resolve_share_link` doit appartenir à ce superutilisateur.
 
 **Durées de conservation.** Seule la fiche d'accident a une durée légale vérifiée (10 ans au moins, art. I.6-12). Les durées des photos et rapports de visite sont à fixer avec le juriste et chaque client : la table reste vide tant qu'elles ne sont pas décidées, et la purge ignore les types sans règle.
+
+## 6 bis. `0006_consultation_unknown.sql` — organe de concertation à compléter
+
+```sql
+-- L'organe de concertation est saisi, jamais supposé : NULL = « à compléter ».
+ALTER TABLE companies
+  ALTER COLUMN consultation_body DROP NOT NULL,
+  ALTER COLUMN consultation_body DROP DEFAULT,
+  ALTER COLUMN has_cppt DROP NOT NULL,
+  ALTER COLUMN has_cppt DROP DEFAULT,
+  ADD CHECK ((has_cppt IS NULL) = (consultation_body IS NULL));
+
+-- L'ancienne valeur par défaut ne prouve pas un choix : elle est à confirmer.
+UPDATE companies SET consultation_body = NULL, has_cppt = NULL WHERE consultation_body = 'direct';
+```
 
 ## 7. Utilisation par l'API
 

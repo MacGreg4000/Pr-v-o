@@ -64,7 +64,7 @@ export const companySchema = z.object({
   sector: optional(120),
   employeeCount: z.number().int().min(0).max(1_000_000).nullable(),
   groupCode: z.enum(GROUP_CODES).nullable(),
-  consultationBody: z.enum(CONSULTATION_BODIES),
+  consultationBody: z.enum(CONSULTATION_BODIES).nullable(),
   seppName: optional(160),
 }).partial();
 export type CompanyInput = z.input<typeof companySchema>;
@@ -117,7 +117,7 @@ export type Company = {
   postalCode: string | null; city: string | null; phone: string | null; email: string | null; website: string | null;
   brandColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; logoMediaId: string | null;
   sector: string | null; employeeCount: number | null; groupCode: (typeof GROUP_CODES)[number] | null;
-  consultationBody: (typeof CONSULTATION_BODIES)[number]; seppName: string | null;
+  consultationBody: (typeof CONSULTATION_BODIES)[number] | null; seppName: string | null;
 };
 export type Site = {
   id: string; name: string; siteType: SiteType; street: string | null; postalCode: string | null; city: string | null;

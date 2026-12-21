@@ -83,7 +83,7 @@ L'application aide le conseiller en prévention. Elle ne remplace ni son analyse
 | `CLAUDE.md` | Règles permanentes pour Claude Code |
 | `DECISIONS.md` | Choix faits, raisons, points ouverts |
 | `ARCHITECTURE.md` | Webapp, API, connexion, synchro, sécurité, déploiement |
-| `SCHEMA.md` | SQL des 5 migrations, exécuté et contrôlé |
+| `SCHEMA.md` | SQL des 6 migrations, exécuté et contrôlé |
 | `INVENTAIRES.md` | Catalogue des inventaires, articles, périodicités, checklists de départ |
 | `../Kit import IA/` | Prompt, modèle, exemple et vérificateur pour reprendre les anciens documents |
 | `MODULES_V1.md` | Modules 1 à 14 et liens légaux |

@@ -2,7 +2,7 @@
 **/dist
 **/test
 **/e2e
-.env
+.env*
 .git
 volumes
 docs

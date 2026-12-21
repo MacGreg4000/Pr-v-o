@@ -46,8 +46,21 @@ Les textes sont dans `apps/web/src/i18n/fr.ts`.
 - `corepack pnpm check` : types, style, tests. Docker doit tourner, une base jetable est créée.
 - `corepack pnpm e2e` : parcours complet dans Chrome, sur des conteneurs séparés, effacés à la fin. `E2E_BROWSER` indique un autre navigateur Chromium.
 
-## Ouvrir à d'autres appareils
+## Installer sur le NAS (port 8092)
 
-Par défaut l'app n'est visible que sur cette machine. Pour l'ouvrir, il faut une adresse **https** (Tailscale, Cloudflare Tunnel ou proxy) : renseigner `PUBLIC_URL` avec cette adresse, sinon les connexions sont refusées. Sans https, l'app ne peut pas être installée sur un téléphone.
+Sur l'ordinateur, avec l'adresse exacte tapée dans le navigateur, sans `/` final :
 
-Avant de vraies données : `APP_ENV=production`, `SEED_DEMO=false`, une base neuve, `SMTP_URL` renseigné, et une copie de `AUTH_ENCRYPTION_KEY` conservée ailleurs.
+```bash
+node scripts/init-env.mjs nas https://preveo.exemple.test
+```
+
+1. Dans `.env.nas`, remplacer `ORGANIZATION_NAME`, `ADMIN_NAME` et `ADMIN_EMAIL` **avant** le premier démarrage : ils ne sont lus qu'une fois.
+2. Copier le dossier sur le NAS, sans `node_modules` ni `.env`, et renommer `.env.nas` en `.env`.
+3. Sur le NAS, dans ce dossier : `docker compose up -d --build --wait`.
+4. Diriger le proxy https du NAS vers `http://localhost:8092`.
+
+`PUBLIC_URL` doit être l'adresse réellement ouverte, sinon les connexions sont refusées. À l'essai sur le réseau local, `http://adresse-ip:8092` fonctionne, mais les mots de passe circulent alors en clair et l'app ne s'installe pas sur un téléphone. Ne pas ouvrir le port 8092 sur la box.
+
+Par défaut, hors NAS, l'app n'est visible que sur la machine où elle tourne.
+
+Avant de vraies données : `SMTP_URL` renseigné, des sauvegardes de la base et des médias, et une copie de `AUTH_ENCRYPTION_KEY` conservée ailleurs.
