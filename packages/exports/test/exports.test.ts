@@ -26,3 +26,24 @@ test('Excel : archive valide, vraie date, texte jamais transformé en formule', 
   expect(execFileSync('unzip', ['-p', file, 'xl/worksheets/_rels/sheet1.xml.rels'], { encoding: 'utf8' })).toContain('a=1&amp;b=2');
 });
 test('nom de fichier sans accent', () => expect(fileName('Équipes & sites', 'pdf', new Date(2027, 0, 5))).toBe('equipes-sites-2027-01-05.pdf'));
+
+test('rapport PDF avec photo et signature', async () => {
+  const { toReportPdf } = await import('../src/report.ts');
+  const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const blob = await toReportPdf({
+    identity: { name: 'Entreprise Exemple SRL', lines: ['BCE 0000.000.000'], footer: null, color: '#1f6bff', logo: null }, title: 'Rapport de visite', subtitle: 'Atelier Nord', facts: [['Date', '22/12/2026']],
+    sections: [{ title: 'Constats', items: [{ title: 'Protecteur absent', tag: { text: 'Élevée', tone: 'high' }, lines: ['Livre IV'], text: 'Scie à ruban', photos: [dot] }] }, { title: 'Actions', table: { columns: ['Action', 'Échéance'], rows: [['Remettre le protecteur', '15/01/2027']] } }],
+    signature: { label: 'Signé pour réception', name: 'Marc L.', role: 'Chef', date: '22/12/2026', image: dot },
+  });
+  expect(blob.size).toBeGreaterThan(2000);
+  const head = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+  expect(head).toContain('Inter'); // la police de l'app est incluse
+  if (process.env.PDF_OUT) writeFileSync(join(process.env.PDF_OUT, 'rapport.pdf'), Buffer.from(await blob.arrayBuffer()));
+});
+
+test('liste PDF aux couleurs de l\'entreprise', async () => {
+  const { toPdf } = await import('../src/pdf.ts');
+  const blob = await toPdf({ ...sheet, identity: { ...sheet.identity, name: 'Entreprise Exemple SRL', lines: ['Rue de l\'Exemple 1, 1000 Bruxelles', 'BCE 0000.000.000'], color: '#0b7a75' }, title: 'Actions', subtitle: 'Toutes les actions ouvertes' });
+  expect(blob.size).toBeGreaterThan(2000);
+  if (process.env.PDF_OUT) writeFileSync(join(process.env.PDF_OUT, 'liste.pdf'), Buffer.from(await blob.arrayBuffer()));
+});

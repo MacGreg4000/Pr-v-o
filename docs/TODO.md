@@ -20,7 +20,7 @@ L'ordre est l'ordre de réalisation. Détails fonctionnels : `MODULES_V1.md`. Ch
 - [x] **S0-1** Monorepo, Docker Compose, intégration continue (exécutée sur GitHub à chaque envoi)
 - [x] **S0-2** Base : 5 migrations, rôles, RLS — CA : les 19 contrôles de `SCHEMA.md` §8 sont des tests
 - [x] **S0-3** API : comptes, connexion avec code, invitations, sessions, organisations, gardes, médias (module 12) (envoi réel d'e-mails non testé)
-- [ ] **S0-4** Synchronisation — CA : tests de coupure, de rejeu, de conflit et d'écritures simultanées
+- [ ] **S0-4** Synchronisation — CA : tests de coupure, de rejeu, de conflit et d'écritures simultanées *Codé le 21/12/2026 (D45, D46) : rejeu, conflit et droits testés ; coupure réelle sur téléphone à essayer.*
 - [ ] **S0-5** Webapp : installation avec animation guidée, connexion, données locales, file d'envoi, déconnexion protégée — CA : aucune donnée en attente perdue *En cours : connexion et service worker faits ; animation, données locales et file d'envoi à faire.*
 - [x] **S0-6** Écran d'ordinateur : menu, accueil par rôle vide, membres et droits
 - [x] **S0-7** Thème modifiable : `brand.ts`, composants, page `/design`, lint sans couleur en dur
@@ -29,17 +29,17 @@ L'ordre est l'ordre de réalisation. Détails fonctionnels : `MODULES_V1.md`. Ch
 ## V1 — Le terrain
 
 - [x] **V1-1** Entreprise avec coordonnées et logo, sites, membres et droits (module 1)
-- [ ] **V1-2** Visite de terrain (module 2)
-- [ ] **V1-3** Rapport et signature (module 3)
-- [ ] **V1-4** Actions, relances et lien de clôture (module 4)
-- [ ] **V1-5** À faire et échéances (module 5)
-- [ ] **V1-6** Paramètres : échéances, inventaires à cocher, checklists, textes officiels (module 9)
-- [ ] **V1-7** Inventaires, contrôles avec checklist, rapport et tableau global (module 8) — CA : 40 échelles contrôlées et rapport émis en mode avion
-- [ ] **V1-8** Import de départ (module 10), à partir de `Kit import IA/4-verifier-import.mjs` — CA : vrais documents d'un pilote importés, « À trier » vidé en moins d'une heure
-- [ ] **V1-9** Tableaux de bord par rôle, réglables par personne, et filtre par livre du Code partout (module 11) — CA : chaque chiffre égal à sa liste
+- [ ] **V1-2** Visite de terrain (module 2) *Codé le 21/12/2026, à essayer sur le terrain.*
+- [ ] **V1-3** Rapport et signature (module 3) *Codé : PDF sur l'appareil, signature, versions.*
+- [ ] **V1-4** Actions, relances et lien de clôture (module 4) *Actions codées ; relances par e-mail et lien de clôture à faire.*
+- [ ] **V1-5** À faire et échéances (module 5) *Codé.*
+- [ ] **V1-6** Paramètres : échéances, inventaires à cocher, checklists, textes officiels (module 9) *Codé, checklists provisoires (D50).*
+- [ ] **V1-7** Inventaires, contrôles avec checklist, rapport et tableau global (module 8) — CA : 40 échelles contrôlées et rapport émis en mode avion *Codé, CA à essayer.*
+- [ ] **V1-8** Import de départ (module 10), à partir de `Kit import IA/4-verifier-import.mjs` — CA : vrais documents d'un pilote importés, « À trier » vidé en moins d'une heure *Codé (D49), testé sur l'exemple du kit.*
+- [ ] **V1-9** Tableaux de bord par rôle, réglables par personne, et filtre par livre du Code partout (module 11) — CA : chaque chiffre égal à sa liste *Première version codée, à peaufiner.*
 - [ ] **V1-10** Hiérarchie et remontée des retards (module 13) *En cours : arbre fait ; remontée des retards à faire avec les actions.*
 - [ ] **V1-11** Exports PDF et tableur de toutes les listes et checklists (module 14) *En cours : moteur fait, branché sur sites, membres et équipes.*
-- [ ] **V1-13** Connexion d'une IA externe par MCP (module 15), après visites, rapports, actions et échéances ; à faire avant V1-12 — CA : ceux du module 15, essayés avec au moins deux IA
+- [ ] **V1-13** Connexion d'une IA externe par MCP (module 15), après visites, rapports, actions et échéances ; à faire avant V1-12 — CA : ceux du module 15, essayés avec au moins deux IA *Codé (D47) ; essai avec deux IA à faire, nécessite l'adresse HTTPS du NAS.*
 - [ ] **V1-12** Avant le pilote : VPS européen, DPA, restauration testée, purge, export complet des données d'une entreprise, relecture juridique
 
 **CA de la V1** : 3 entreprises pilotes font leurs vraies visites pendant un mois sans perte de données et sans revenir à leur ancienne méthode.

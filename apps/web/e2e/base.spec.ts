@@ -23,6 +23,12 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
+/** Sur téléphone, les liens hors du menu du bas passent par « Plus ». */
+async function go(page: Page, name: string) {
+  const direct = page.getByRole('link', { name, exact: true });
+  if (!(await direct.first().isVisible())) await page.getByRole('link', { name: 'Plus', exact: true }).click();
+  await page.getByRole('link', { name, exact: true }).first().click();
+}
 const noOverflow = async (page: Page) => {
   await expect(page.getByText('Chargement…')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -157,14 +163,14 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
     await shot(guest.page, '08-telephone-accueil');
     await expect(guest.page.getByRole('link', { name: 'Membres' })).toHaveCount(0);
-    await guest.page.getByRole('link', { name: 'Sites', exact: true }).click();
+    await go(guest.page, 'Sites');
     await expect(guest.page.getByText('Atelier Nord')).toBeVisible();
     await expect(guest.page.getByText('Entrepôt Est')).toHaveCount(0);
     await expect(guest.page.getByRole('button', { name: 'Modifier' })).toBeVisible();
     await expect(guest.page.getByRole('button', { name: 'Nouveau site' })).toHaveCount(0);
     await noOverflow(guest.page);
     await shot(guest.page, '09-telephone-sites');
-    await guest.page.getByRole('link', { name: 'Équipes', exact: true }).click();
+    await go(guest.page, 'Équipes');
     await noOverflow(guest.page);
     await shot(guest.page, '10-telephone-equipes');
     await guest.page.goto('/entreprise');
@@ -178,6 +184,8 @@ test('de la première connexion aux exports', async ({ browser }) => {
 
   await test.step('nouvelle connexion avec un code de secours', async () => {
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    // La déconnexion envoie d'abord ce qui attend sur l'appareil.
+    await expect(page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
     await signIn(page, ADMIN);
     await page.getByLabel('Code', { exact: true }).fill(recovery[0]!);
     await shot(page, '11-connexion-code');
@@ -191,7 +199,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     for (const width of [360, 768, 900, 1100, 1920]) {
       await page.setViewportSize({ width, height: 844 });
       for (const [link, path] of [['Accueil', '/'], ['Équipes', '/equipes'], ['Sites', '/sites'], ['Membres', '/membres'], ['Entreprise', '/entreprise']] as const) {
-        await page.getByRole('link', { name: link, exact: true }).click();
+        await go(page, link);
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(page.locator('.page-head')).toBeVisible();
         await noOverflow(page);
@@ -221,9 +229,28 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('button', { name: 'Mode clair' }).click();
     expect(await scheme()).toBe('light');
     await page.getByRole('link', { name: 'Accueil', exact: true }).click();
-    await page.getByRole('link', { name: 'Nouveau site' }).click();
-    await expect(page.getByRole('dialog', { name: 'Nouveau site' })).toBeVisible();
-    await expect(page).toHaveURL(/\/sites$/);
+    await page.getByRole('link', { name: 'Nouvelle visite' }).click();
+    await expect(page.getByRole('dialog', { name: 'Nouvelle visite' })).toBeVisible();
+    await expect(page).toHaveURL(/\/visites\?nouveau$/);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+  });
+  await test.step('visite, constat et rapport PDF', async () => {
+    await go(page, 'Visites');
+    await page.getByRole('button', { name: 'Nouvelle visite' }).first().click();
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    await expect(page.getByText('Checklist')).toBeVisible();
+    await page.getByRole('radio', { name: 'OK', exact: true }).first().click();
+    await page.getByRole('radio', { name: 'NOK', exact: true }).nth(1).click();
+    await page.getByRole('dialog', { name: 'Constat' }).getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('1 constat')).toBeVisible();
+    await noOverflow(page);
+    await shot(page, '18-visite');
+    await page.getByRole('button', { name: 'Terminer et émettre le rapport' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('dialog').getByRole('button', { name: 'Émettre le rapport' }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    await expect(page.getByText('Terminée').or(page.getByText('Rapports')).first()).toBeVisible();
+    await shot(page, '19-visite-emise');
   });
   expect(problems).toEqual([]);
 });

@@ -43,6 +43,13 @@
       "when": 1797811200005,
       "tag": "0006_consultation_unknown",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797811201005,
+      "tag": "0007_offline_ai",
+      "breakpoints": true
     }
   ]
 }

@@ -5,9 +5,15 @@ import Fastify from 'fastify';
 import { ZodError } from 'zod';
 import type { Services } from './lib/context.ts';
 import { AppError } from './lib/errors.ts';
+import { aiRoutes } from './routes/ai.ts';
 import { authRoutes } from './routes/auth.ts';
+import { importRoutes } from './routes/import.ts';
 import { companyRoutes } from './routes/company.ts';
 import { memberRoutes } from './routes/members.ts';
+import { syncRoutes } from './routes/sync.ts';
+
+/** Appelées par une IA, sans cookie : protégées par jeton, PKCE ou rien à protéger. */
+const MACHINE_ROUTES = new Set(['/mcp', '/api/oauth/register', '/api/oauth/token', '/api/oauth/revoke']);
 
 export async function buildApp(s: Services, options: { logger?: boolean } = {}) {
   const app = Fastify({
@@ -26,6 +32,7 @@ export async function buildApp(s: Services, options: { logger?: boolean } = {}) 
     if (status === 413) return send(413, 'too_large');
     if (status < 500) return send(status, 'bad_request');
     req.log.error(error);
+    if (process.env.DEBUG_ERRORS) console.error(error);
     return send(500, 'internal');
   });
   app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: 'not_found', message: 'not_found' } }));
@@ -35,12 +42,16 @@ export async function buildApp(s: Services, options: { logger?: boolean } = {}) 
   // Une écriture venue d'un autre site est refusée, même avec un cookie valide.
   app.addHook('onRequest', async (req, reply) => {
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff');
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== s.config.origin) throw new AppError(403, 'bad_origin');
+    // Exception : une IA appelle sans navigateur, avec un jeton au lieu d'un cookie.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== s.config.origin && !MACHINE_ROUTES.has(req.url.split('?')[0]!)) throw new AppError(403, 'bad_origin');
   });
 
   app.get('/api/health', { logLevel: 'silent' }, async () => { await s.db.execute(sql`select 1`); return { ok: true }; });
   authRoutes(app, s);
   companyRoutes(app, s);
   memberRoutes(app, s);
+  syncRoutes(app, s);
+  aiRoutes(app, s);
+  importRoutes(app, s);
   return app;
 }

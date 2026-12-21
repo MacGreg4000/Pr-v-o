@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
+import { LogoutButton } from '../lib/LogoutButton.tsx';
 import { useReady, useSession } from '../lib/session.tsx';
 import { PasswordField } from './Login.tsx';
 import { MfaSetup } from './MfaSetup.tsx';
@@ -11,7 +12,7 @@ import { MfaSetup } from './MfaSetup.tsx';
 export function Account() {
   const { t } = useTranslation();
   const { me } = useReady();
-  const { refresh, notify, signOut } = useSession();
+  const { refresh, notify } = useSession();
   const devices = useResource<Device[]>('/me/devices');
   const profile = useAction(), password = useAction(), code = useAction();
   const [fullName, setFullName] = useState(me.user.fullName);
@@ -24,7 +25,7 @@ export function Account() {
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
-      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><Button onClick={() => void signOut()}>{t('nav.logout')}</Button></PageHead>
+      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><LogoutButton plain /></PageHead>
       <div className="grid">
         <Panel title={t('account.profile')}><form className="stack" onSubmit={saveProfile}>
           <TextField label={t('link.fullName')} value={fullName} onChange={setFullName} autoComplete="name" required />

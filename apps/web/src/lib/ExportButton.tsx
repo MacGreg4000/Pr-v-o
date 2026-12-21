@@ -1,4 +1,5 @@
 import type { Cell, Sheet, SheetColumn } from '@preveo/exports';
+import type { ExportList } from '@preveo/shared';
 import { brand } from '@preveo/ui-tokens';
 import { Button, Dialog, Notice } from '@preveo/ui';
 import { useState } from 'react';
@@ -7,7 +8,7 @@ import { api } from './api.ts';
 import { useAction } from './hooks.ts';
 import { logoUrl, useReady } from './session.tsx';
 
-type Props = { list: 'members' | 'sites' | 'teams'; title: string; columns: SheetColumn[]; rows: () => Cell[][] };
+type Props = { list: ExportList; title: string; columns: SheetColumn[]; rows: () => Cell[][] };
 type Format = 'pdf' | 'xlsx' | 'csv';
 const dataUrl = (b: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = ko; r.readAsDataURL(b); });
 

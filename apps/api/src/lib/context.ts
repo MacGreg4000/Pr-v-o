@@ -74,6 +74,11 @@ export async function requireOrg(s: Services, req: FastifyRequest, reply: Fastif
   const { current, mfaSetupRequired } = await currentMembership(s, req, session);
   if (mfaSetupRequired) throw new AppError(403, 'mfa_setup_required');
   if (allowed && !allowed(current.role)) throw forbidden();
+  return contextFor(s, session, current);
+}
+
+/** Contexte d'une personne dans une entreprise : même calcul pour l'écran et pour une IA connectée. */
+export function contextFor(s: Services, session: Session, current: { id: string; name: string; role: Role; scope: 'all' | 'assigned' }): Promise<OrgContext> {
   const userId = session.user.id;
   return withContext(s.db, { userId, organizationId: current.id }, async (tx) => {
     const [company] = await tx.select({ id: companies.id }).from(companies).where(isNull(companies.deletedAt)).orderBy(asc(companies.createdAt)).limit(1);

@@ -15,12 +15,15 @@
     "@preveo/shared": "workspace:*",
     "@preveo/ui": "workspace:*",
     "@preveo/ui-tokens": "workspace:*",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "i18next": "^27.2.16",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.4",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

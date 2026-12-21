@@ -1,5 +1,7 @@
 import type { Member, Person, Site, Teams } from '@preveo/shared';
-import { Avatar, Badge, Icon, type IconName, PageHead, Panel, Tile } from '@preveo/ui';
+import { Avatar, Badge, Button, PageHead, Panel, Tile } from '@preveo/ui';
+import { useState } from 'react';
+import { type BlockKey, Customize, Dashboard, useBlocks } from './Dashboard.tsx';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useResource } from '../lib/hooks.ts';
@@ -17,26 +19,23 @@ export function Home() {
   const today = new Date().toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sites = useResource<Site[]>('/sites').data;
   const teams = useResource<Teams>('/teams').data;
+  const [blocks, setBlocks] = useBlocks();
+  const [custom, setCustom] = useState(false);
+  const show = (k: BlockKey) => blocks.find((b) => b.key === k)?.visible !== false && (k !== 'load' || admin);
   return (
     <>
-      <PageHead title={t('home.hello', { name: me.user.fullName.split(' ')[0] })} sub={`${today.charAt(0).toUpperCase()}${today.slice(1)} · ${company?.name}`} />
+      <PageHead title={t('home.hello', { name: me.user.fullName.split(' ')[0] })} sub={`${today.charAt(0).toUpperCase()}${today.slice(1)} · ${company?.name}`}>
+        <Button icon="edit" onClick={() => setCustom(true)}>{t('dashboard.customize')}</Button>
+      </PageHead>
+      <Dashboard show={show} />
       {sites && teams ? <>
-        <div className="figures">
-          <Figure icon="site" value={sites.length} label={t('home.sitesCount')} to="/sites" />
-          <Figure icon="members" value={teams.people.length} label={t('home.peopleCount')} to={admin ? '/membres' : '/equipes'} />
-          <Figure icon="teams" value={teams.units.length} label={t('home.unitsCount')} to="/equipes" />
-        </div>
-        {admin && <Setup sites={sites} teams={teams} />}
-        <Overview sites={sites} teams={teams} />
-      </> : <p className="muted">{t('common.loading')}</p>}
+        {admin && show('setup') && <Setup sites={sites} teams={teams} />}
+        {show('team') && <Overview sites={sites} teams={teams} />}
+      </> : null}
+      {custom && <Customize blocks={blocks} onChange={setBlocks} onClose={() => setCustom(false)} />}
     </>
   );
 }
-
-/** Un chiffre ouvre toujours la liste qu'il compte. */
-const Figure = ({ icon, value, label, to }: { icon: IconName; value: number; label: string; to: string }) => (
-  <Link to={to} className="panel figure"><Tile icon={icon} /><strong>{value}</strong><span className="muted">{label}</span></Link>
-);
 
 function Setup({ sites, teams }: { sites: Site[]; teams: Teams }) {
   const { t } = useTranslation();
@@ -51,10 +50,8 @@ function Setup({ sites, teams }: { sites: Site[]; teams: Teams }) {
     { key: 'team', to: '/equipes', done: teams.units.some((u) => u.kind !== 'sipp' && u.parentId) && teams.units.some((u) => u.managerUserId) },
   ] as const;
   const done = steps.filter((s) => s.done).length;
-  const quick = [['site', '/sites?nouveau', 'newSite'], ['members', '/membres?nouveau', 'invite'], ['teams', '/equipes?nouveau', 'newTeam'], ['settings', '/entreprise', 'look']] as const;
   return (
     <>
-      <nav className="panel quick" aria-label={t('home.quick')}>{quick.map(([icon, to, key]) => <Link key={key} to={to}><span><Icon name={icon} size={22} /></span>{t(`home.${key}`)}</Link>)}</nav>
       {members && done < steps.length && (
         <Panel title={t('home.setup')} sub={t('home.progress', { done, total: steps.length })}>
           <div className="progress"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>

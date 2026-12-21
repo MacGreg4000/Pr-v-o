@@ -15,7 +15,7 @@ export default defineConfig({
         icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })),
       },
       // Jamais de réponse de l'API en cache ; le moteur PDF est chargé à la demande.
-      workbox: { navigateFallbackDenylist: [/^\/api/], globIgnores: ['**/pdf-*.js'], runtimeCaching: [] },
+      workbox: { navigateFallbackDenylist: [/^\/api/, /^\/mcp/, /^\/\.well-known/], globIgnores: ['**/pdf-*.js'], runtimeCaching: [] },
     }),
   ],
   // Les polices restent des fichiers : la politique de sécurité refuse les polices incluses dans le CSS.

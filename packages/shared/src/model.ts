@@ -66,6 +66,9 @@ export const companySchema = z.object({
   groupCode: z.enum(GROUP_CODES).nullable(),
   consultationBody: z.enum(CONSULTATION_BODIES).nullable(),
   seppName: optional(160),
+  seppTariffGroup: z.number().int().min(1).max(5).nullable(),
+  seppContractDate: z.iso.date().nullable(),
+  fiscalYearStartMonth: z.number().int().min(1).max(12),
 }).partial();
 export type CompanyInput = z.input<typeof companySchema>;
 
@@ -97,7 +100,8 @@ export const unitCreateSchema = z.object({
 });
 export const unitUpdateSchema = unitCreateSchema.omit({ managerUserId: true }).extend({ managerUserId: uuid.nullable() }).partial();
 export const memberUnitSchema = z.object({ unitId: uuid.nullable(), jobTitle: optional(80).default(null) });
-export const exportLogSchema = z.object({ list: z.enum(['members', 'sites', 'teams']), format: z.enum(['pdf', 'xlsx', 'csv']) });
+export type ExportList = 'members' | 'sites' | 'teams' | 'visits' | 'findings' | 'actions' | 'deadlines' | 'inventory' | 'reports';
+export const exportLogSchema = z.object({ list: z.enum(['members', 'sites', 'teams', 'visits', 'findings', 'actions', 'deadlines', 'inventory', 'reports']), format: z.enum(['pdf', 'xlsx', 'csv']) });
 
 /* ---- Réponses de l'API ---- */
 export type Me = {
@@ -120,6 +124,7 @@ export type Company = {
   brandColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; logoMediaId: string | null;
   sector: string | null; employeeCount: number | null; groupCode: (typeof GROUP_CODES)[number] | null;
   consultationBody: (typeof CONSULTATION_BODIES)[number] | null; seppName: string | null;
+  seppTariffGroup: number | null; seppContractDate: string | null; fiscalYearStartMonth: number;
 };
 export type Site = {
   id: string; name: string; siteType: SiteType; street: string | null; postalCode: string | null; city: string | null;

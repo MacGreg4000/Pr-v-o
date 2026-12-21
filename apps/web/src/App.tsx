@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { navigation } from './config/navigation.ts';
+import { DataProvider } from './data/store.tsx';
 import { Cover } from './lib/Cover.tsx';
+import { LogoutButton } from './lib/LogoutButton.tsx';
+import { SyncBar } from './lib/SyncBar.tsx';
 import { Mark } from './lib/Mark.tsx';
 import { ThemeButton } from './lib/ThemeButton.tsx';
 import { logoUrl, useReady, useSession } from './lib/session.tsx';
@@ -19,6 +22,18 @@ const Company = lazy(() => import('./pages/Company.tsx'));
 const Members = lazy(() => import('./pages/Members.tsx'));
 const Sites = lazy(() => import('./pages/Sites.tsx'));
 const Teams = lazy(() => import('./pages/Teams.tsx'));
+const Visits = lazy(() => import('./pages/Visits.tsx'));
+const Visit = lazy(() => import('./pages/Visit.tsx'));
+const Actions = lazy(() => import('./pages/Actions.tsx'));
+const Deadlines = lazy(() => import('./pages/Deadlines.tsx'));
+const Inventory = lazy(() => import('./pages/Inventory.tsx'));
+const InventoryType = lazy(() => import('./pages/InventoryType.tsx'));
+const Tour = lazy(() => import('./pages/Tour.tsx'));
+const Settings = lazy(() => import('./pages/Settings.tsx'));
+const More = lazy(() => import('./pages/More.tsx'));
+const Ai = lazy(() => import('./pages/Ai.tsx'));
+const AiConsent = lazy(() => import('./pages/Ai.tsx').then((m) => ({ default: m.AiConsent })));
+const Import = lazy(() => import('./pages/Import.tsx'));
 const Design = import.meta.env.DEV ? lazy(() => import('./pages/Design.tsx')) : null;
 
 export function App() {
@@ -32,12 +47,12 @@ export function App() {
   if (state.status === 'error') return <div className="center stack"><p>{t('errors.network')}</p><Button variant="primary" onClick={() => void refresh()}>{t('common.retry')}</Button></div>;
   if (state.status === 'signed-out') return <Login />;
   if (state.me.mfaSetupRequired) return <Cover><MfaSetup onDone={refresh} mandatory /></Cover>;
-  return <Shell key={state.me.organizationId} />;
+  return <DataProvider key={`${state.me.user.id}-${state.me.organizationId}`}><Shell /></DataProvider>;
 }
 
 function Shell() {
   const { t } = useTranslation();
-  const { signOut, switchTo } = useSession();
+  const { switchTo } = useSession();
   const { me, company } = useReady();
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
   const items = navigation.filter((n) => n.visible(me.role));
@@ -48,20 +63,33 @@ function Shell() {
         <NavLink to="/" className="brand" aria-label={brand.appName}>{logo ? <img src={logo} alt="" /> : <Mark />}</NavLink>
         <p className="brand-name"><strong>{brand.appName}</strong><small>{company?.name}</small></p>
         <nav aria-label={t('nav.main')}>
-          {items.map((n) => <NavLink key={n.path} to={n.path} end={n.path === '/'} className="bubble"><span className="bubble-body"><Icon name={n.icon} /><span className="bubble-name">{t(`nav.${n.label}`)}</span></span></NavLink>)}
+          {items.map((n) => <NavLink key={n.path} to={n.path} end={n.path === '/'} className={`bubble ${n.phone ? '' : 'rail-only'} ${n.rail === false ? 'phone-only' : ''}`}><span className="bubble-body"><Icon name={n.icon} /><span className="bubble-name">{t(`nav.${n.label}`)}</span></span></NavLink>)}
         </nav>
         <div className="rail-end">
           <ThemeButton />
-          <button type="button" className="bubble logout" onClick={() => void signOut()}><span className="bubble-body"><Icon name="logout" /><span className="bubble-name">{t('nav.logout')}</span></span></button>
+          <LogoutButton />
           <NavLink to="/compte" className="bubble account"><span className="bubble-body"><Avatar name={me.user.fullName} /><span className="bubble-name">{me.user.fullName}</span></span></NavLink>
         </div>
       </aside>
       <main className="content">
         {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
+        <SyncBar />
         {needRefresh && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={() => void updateServiceWorker(true)}>{t('update.reload')}</Button></div>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/visites" element={<Visits />} />
+            <Route path="/visites/:id" element={<Visit />} />
+            <Route path="/actions" element={<Actions />} />
+            <Route path="/echeances" element={<Deadlines />} />
+            <Route path="/inventaires" element={<Inventory />} />
+            <Route path="/inventaires/:id" element={<InventoryType />} />
+            <Route path="/tournees/:id" element={<Tour />} />
+            <Route path="/plus" element={<More />} />
+            {items.some((n) => n.path === '/reglages') && <Route path="/reglages" element={<Settings />} />}
+            <Route path="/ia" element={<Ai />} />
+            <Route path="/ia/autoriser" element={<AiConsent />} />
+            {items.some((n) => n.path === '/import') && <Route path="/import" element={<Import />} />}
             <Route path="/equipes" element={<Teams />} />
             <Route path="/sites" element={<Sites />} />
             {items.some((n) => n.path === '/membres') && <Route path="/membres" element={<Members />} />}

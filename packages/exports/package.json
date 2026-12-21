@@ -3,7 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./pdf": "./src/pdf.ts" },
-  "scripts": { "typecheck": "tsc -p .", "test": "vitest run" },
-  "dependencies": { "pdfmake": "^0.3.16" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./pdf": "./src/pdf.ts",
+    "./report": "./src/report.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@preveo/ui-tokens": "workspace:*",
+    "pdfmake": "^0.3.16"
+  }
 }
