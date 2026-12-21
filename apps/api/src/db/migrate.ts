@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
-import { emailSchema, passwordSchema } from '@preveo/shared';
+import { emailSchema, PASSWORD_MIN, passwordSchema } from '@preveo/shared';
 import { count, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { z } from 'zod';
 import { hashPassword } from '../lib/crypto.ts';
 import { connect, type Db, withContext } from './client.ts';
 import { createOrganization } from './create-organization.ts';
@@ -20,8 +21,12 @@ export async function runMigrations(adminUrl: string, appPassword: string) {
 export async function seedFirstOrganization(db: Db, env: NodeJS.ProcessEnv) {
   const [n] = await db.select({ n: count() }).from(users);
   if (n!.n > 0) return false;
-  const email = emailSchema.parse(env.ADMIN_EMAIL);
-  const password = passwordSchema.parse(env.ADMIN_PASSWORD);
+  const parsed = z.object({ email: emailSchema, password: passwordSchema }).safeParse({ email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD });
+  if (!parsed.success) {
+    const wrong = parsed.error.issues.map((i) => (i.path[0] === 'email' ? "ADMIN_EMAIL n'est pas une adresse valable" : `ADMIN_PASSWORD doit compter de ${PASSWORD_MIN} à 200 caractères`));
+    throw new Error(`À corriger dans .env : ${wrong.join(' ; ')}.`);
+  }
+  const { email, password } = parsed.data;
   const demo = env.APP_ENV === 'development' && env.SEED_DEMO === 'true';
   const passwordHash = await hashPassword(password);
   const [admin] = await db.insert(users).values({ email, passwordHash, fullName: env.ADMIN_NAME || 'Administrateur' }).returning({ id: users.id });
