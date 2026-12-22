@@ -8,7 +8,7 @@ import { isEditor, usePeople, useSites } from '../lib/access.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { shortDate, today } from '../lib/format.ts';
 import { useReady, useSession } from '../lib/session.tsx';
-import { BookFilter, BookPicker, Books, DraftThumb, PhotoInput, PhotoStrip, Segmented, Thumb, useAddPhoto } from '../lib/widgets.tsx';
+import { BookFilter, BookPicker, Books, DraftThumb, PhotoField, PhotoInput, Segmented, Thumb, useAddPhoto } from '../lib/widgets.tsx';
 
 const ORDER = { late: 0, soon: 1, later: 2, missing: 3 } as const;
 const RANK = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
@@ -103,13 +103,7 @@ export function ActionDialog({ action, preset, onClose }: { action: Action | nul
   };
   const readOnly = !editor && !(me.role === 'contributor' && action);
   const proofId = v.proofMediaId;
-  const photos = (
-    <div className="field"><span className="label">{t('finding.photos')}</span>
-      {action && <PhotoStrip entityId={action.id} editable={editor} except={proofId} />}
-      {drafts.length > 0 && <div className="thumbs">{drafts.map((b, i) => <DraftThumb key={i} blob={b} onRemove={() => setDrafts(drafts.filter((x) => x !== b))} />)}</div>}
-      {!readOnly && <><PhotoInput onPhoto={(b) => (action ? addPhoto('action', action.id, b) : setDrafts((d) => [...d, b]))} /><small className="muted">{t('photo.faces')}</small></>}
-    </div>
-  );
+  const photos = <PhotoField entityType="action" id={action?.id} drafts={drafts} setDrafts={setDrafts} canAdd={!readOnly} canRemove={editor} except={proofId} />;
   return (
     <Dialog title={t(action ? 'actions.edit' : 'actions.new')} closeLabel={t('common.close')} onClose={() => onClose()}>
       <form className="stack" onSubmit={submit}>

@@ -153,7 +153,7 @@ function FindingDialog({ id, visit, editable, onClose }: { id: string; visit: Vi
           <TextField label={t('finding.name')} value={v.title} onChange={(x) => set({ title: x })} required maxLength={300} />
           <Segmented label={t('finding.severity')} value={v.severity} onChange={(x) => set({ severity: x })} options={SEVERITIES.map((s) => [s, t(`severity.${s}`)] as const)} />
           <div className="field"><label htmlFor="finding-desc">{t('finding.description')}</label><textarea id="finding-desc" className="input" rows={3} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value || null })} /></div>
-          <div className="field"><span className="label">{t('finding.photos')}</span><PhotoStrip entityId={id} editable /><PhotoInput onPhoto={(b) => addPhoto('finding', id, b)} /><small className="muted">{t('photo.faces')}</small></div>
+          <div className="field"><span className="label">{t('photo.title')}</span><PhotoStrip entityId={id} editable /><PhotoInput onPhoto={(b) => addPhoto('finding', id, b)} /><small className="muted">{t('photo.faces')}</small></div>
           <BookPicker value={v.codeBooks} onChange={(x) => set({ codeBooks: x })} />
           <TextField label={t('finding.legalRef')} hint={t('finding.legalRefHint')} value={v.legalRefCode ?? ''} onChange={proposeBook} maxLength={60} />
         </> : <div className="stack"><h3>{v.title}</h3><p className="muted">{t(`severity.${v.severity}`)} · {t(`finding.status.${v.status}`)}</p>{v.description && <p>{v.description}</p>}<PhotoStrip entityId={id} editable={false} /><Books value={v.codeBooks} /></div>}

@@ -1,7 +1,7 @@
 import { CODE_BOOKS, type CodeBook } from '@preveo/shared';
 import { Button, Icon, Notice } from '@preveo/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEngine, useFileUrl } from '../data/store.tsx';
 import { shrinkPhoto } from './format.ts';
@@ -83,10 +83,11 @@ export function PhotoInput({ onPhoto, single, name }: { onPhoto: (blob: Blob) =>
     </div>
   );
 }
+type PhotoOwner = 'finding' | 'action' | 'inventory_item';
 /** Range la photo sur l'appareil et la met en file d'envoi. */
 export function useAddPhoto() {
   const engine = useEngine();
-  return async (entityType: 'finding' | 'action', entityId: string, blob: Blob, id: string = crypto.randomUUID()) => {
+  return async (entityType: PhotoOwner, entityId: string, blob: Blob, id: string = crypto.randomUUID()) => {
     await engine.addFile({ id, entityType, entityId, blob, caption: null }, { entityType, mimeType: 'image/jpeg' });
     return id;
   };
@@ -98,6 +99,19 @@ export function PhotoStrip({ entityId, editable, except }: { entityId: string; e
   if (!ids.length) return null;
   const remove = async (id: string) => { if (await engine.db.files.get(id)) await engine.discardFile(id); else await engine.write('mediaFiles', id, {}, 'delete'); };
   return <div className="thumbs">{ids.map((id) => <Thumb key={id} id={id} onRemove={editable ? () => void remove(id) : undefined} />)}</div>;
+}
+
+/** Photos d'une fiche. Tant qu'elle n'est pas enregistrée (« id » absent), elles attendent dans « drafts » : rien ne traîne si la personne renonce. */
+export function PhotoField({ entityType, id, drafts, setDrafts, canAdd, canRemove, except }: { entityType: PhotoOwner; id: string | undefined; drafts: Blob[]; setDrafts: Dispatch<SetStateAction<Blob[]>>; canAdd: boolean; canRemove: boolean; except?: string | null | undefined }) {
+  const { t } = useTranslation();
+  const addPhoto = useAddPhoto();
+  return (
+    <div className="field"><span className="label">{t('photo.title')}</span>
+      {id && <PhotoStrip entityId={id} editable={canRemove} except={except} />}
+      {drafts.length > 0 && <div className="thumbs">{drafts.map((b, i) => <DraftThumb key={i} blob={b} onRemove={() => setDrafts(drafts.filter((x) => x !== b))} />)}</div>}
+      {canAdd && <><PhotoInput onPhoto={(b) => (id ? addPhoto(entityType, id, b) : setDrafts((d) => [...d, b]))} /><small className="muted">{t('photo.faces')}</small></>}
+    </div>
+  );
 }
 
 /** Signature au doigt ou à la souris. */

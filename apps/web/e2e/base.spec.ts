@@ -299,6 +299,23 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(p.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
+    // Un équipement : photo à la création, puis une autre sur la fiche existante.
+    await go(p, 'Inventaires');
+    await p.locator('a[href^="/inventaires/"]').first().click();
+    await p.getByRole('button', { name: 'Nouvel élément' }).first().click();
+    await dialog.getByLabel('Désignation').fill('Extincteur du hall');
+    await dialog.getByTestId('photos').setInputFiles('public/icon-512.png');
+    await expect(dialog.locator('.thumb img')).toHaveCount(1);
+    await noOverflow(p);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/23-equipement-photos.png` });
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await p.getByRole('button', { name: /Extincteur du hall/ }).click();
+    await expect(dialog.locator('.thumb img')).toHaveCount(1);
+    await dialog.getByTestId('photos').setInputFiles('public/icon-192.png');
+    await expect(dialog.locator('.thumb img')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Fermer' }).click();
+    const sheet = new URL(p.url()).pathname;
+    await expect(p.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
     // Vues depuis un autre appareil : elles sont donc bien arrivées sur le serveur.
     await page.reload();
     await expect(page.locator('.sync-pill')).toBeVisible();
@@ -312,6 +329,13 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('radio', { name: 'Clôturées' }).click();
     await page.getByRole('button', { name: /Dégager la sortie/ }).click();
     await expect(page.getByRole('dialog').locator('.thumb img')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await page.goto(sheet);
+    await page.getByRole('button', { name: /Extincteur du hall/ }).click();
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await images.first().locator('xpath=ancestor::span[1]').getByRole('button', { name: 'Supprimer' }).click();
+    await expect(images).toHaveCount(1);
     await page.getByRole('button', { name: 'Fermer' }).click();
     expect(phone.problems).toEqual([]);
     await phone.context.close();

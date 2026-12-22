@@ -7,6 +7,7 @@ import { useEngine, useFileUrl, useRow, useRows, useWrite } from '../data/store.
 import { isEditor, useSites } from '../lib/access.ts';
 import { byText, shortDate, today } from '../lib/format.ts';
 import { useReady } from '../lib/session.tsx';
+import { PhotoField, useAddPhoto } from '../lib/widgets.tsx';
 import { useDeadlines } from './Deadlines.tsx';
 import { STATE_TONE } from './Inventory.tsx';
 
@@ -73,6 +74,8 @@ function ItemDialog({ typeId, item, chemical, onClose }: { typeId: string; item:
   const [v, setV] = useState<Partial<InventoryItem>>(item ?? { typeId, label: '', status: 'in_service', siteId: writable[0]?.id ?? null });
   const [c, setC] = useState<Partial<Chemical>>({});
   const [sds, setSds] = useState<File | null>(null);
+  const [drafts, setDrafts] = useState<Blob[]>([]);
+  const addPhoto = useAddPhoto();
   const chem = { hazardCodes: [], ...before, ...c } as Partial<Chemical>;
   const set = (p: Partial<InventoryItem>) => setV({ ...v, ...p });
   const fields = ['typeId', 'siteId', 'internalNumber', 'label', 'location', 'brand', 'model', 'serialNumber', 'commissionedOn', 'expiresOn', 'status', 'statusReason', 'notes'] as const;
@@ -82,6 +85,7 @@ function ItemDialog({ typeId, item, chemical, onClose }: { typeId: string; item:
     if (!item && !changes.siteId && me.scope !== 'all') changes.siteId = writable[0]?.id ?? null;
     let id = item?.id;
     if (item) await write.update('inventoryItems', item.id, changes); else id = await write.create('inventoryItems', { ...changes, typeId, status: v.status ?? 'in_service' });
+    if (id) for (const b of drafts) await addPhoto('inventory_item', id, b);
     if (chemical && id) {
       let sdsMediaId = chem.sdsMediaId ?? null;
       if (sds) { sdsMediaId = crypto.randomUUID(); await engine.addFile({ id: sdsMediaId, entityType: 'inventory_item', entityId: id, blob: sds, caption: null }, { entityType: 'inventory_item', mimeType: 'application/pdf' }); }
@@ -101,6 +105,7 @@ function ItemDialog({ typeId, item, chemical, onClose }: { typeId: string; item:
           <SelectField label={t('inventory.site')} value={v.siteId ?? ''} disabled={!editable} onChange={(x) => set({ siteId: x || null })} options={[...(me.scope === 'all' ? [['', t('inventory.noSite')] as const] : []), ...(editable ? writable : sites).map((s) => [s.id, s.name] as const)]} />
           {text('location', t('inventory.location'))}
         </div>
+        <PhotoField entityType="inventory_item" id={item?.id} drafts={drafts} setDrafts={setDrafts} canAdd={editable} canRemove={editable} />
         {!chemical && <div className="grid">{text('brand', t('inventory.brand'))}{text('model', t('inventory.model'))}{text('serialNumber', t('inventory.serial'))}</div>}
         <div className="grid">{date('commissionedOn', t('inventory.commissioned'))}{date('expiresOn', t('inventory.expires'))}</div>
         {chemical && <fieldset className="stack"><legend className="label">{t('inventory.chemical')}</legend>
