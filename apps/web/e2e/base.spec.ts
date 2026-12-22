@@ -268,6 +268,54 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByText('Terminée').or(page.getByText('Rapports')).first()).toBeVisible();
     await shot(page, '19-visite-emise');
   });
+  await test.step('photos : dès la création d\'une action, sur téléphone', async () => {
+    const phone = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const p = phone.page;
+    await signIn(p, 'karim.b@exemple.test');
+    await expect(p.getByRole('heading', { name: 'Bonjour, Karim' })).toBeVisible();
+    await go(p, 'Actions');
+    const dialog = p.getByRole('dialog');
+    await p.getByRole('button', { name: 'Nouvelle action' }).click();
+    await expect(dialog.getByRole('button', { name: 'Prendre une photo' })).toBeVisible();
+    // La galerie : plusieurs photos, et surtout pas l'appareil photo imposé.
+    expect(await dialog.getByTestId('photos').evaluate((i: HTMLInputElement) => [i.multiple, i.hasAttribute('capture')])).toEqual([true, false]);
+    await dialog.getByLabel('Action', { exact: true }).fill('Réparer le garde-corps');
+    await dialog.getByTestId('photos').setInputFiles({ name: 'photo.heic', mimeType: 'image/heic', buffer: Buffer.from('illisible') });
+    await expect(dialog.getByRole('alert')).toContainText('ne peut pas être lue');
+    await dialog.getByTestId('photos').setInputFiles(['public/icon-512.png', 'public/icon-192.png']);
+    await expect(dialog.locator('.thumb img')).toHaveCount(2);
+    await noOverflow(p);
+    // Pas « shot » : une capture de page entière coupe l'émulation tactile.
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/22-action-photos.png` });
+    await expect(dialog.getByRole('button', { name: 'Prendre une photo' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    // Créée et clôturée d'un coup, avec sa preuve.
+    await p.getByRole('button', { name: 'Nouvelle action' }).click();
+    await dialog.getByLabel('Action', { exact: true }).fill('Dégager la sortie');
+    await dialog.getByRole('radio', { name: 'Urgente' }).click();
+    await dialog.getByRole('radio', { name: 'Faite' }).click();
+    await dialog.getByTestId('proof').setInputFiles('public/icon-192.png');
+    await expect(dialog.locator('.thumb img')).toHaveCount(1);
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(p.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
+    // Vues depuis un autre appareil : elles sont donc bien arrivées sur le serveur.
+    await page.reload();
+    await expect(page.locator('.sync-pill')).toBeVisible();
+    await go(page, 'Actions');
+    await page.getByRole('button', { name: /Réparer le garde-corps/ }).click();
+    const images = page.getByRole('dialog').locator('.thumb img');
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await expect(page.getByRole('button', { name: 'Prendre une photo' })).toBeHidden();
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    await page.getByRole('radio', { name: 'Clôturées' }).click();
+    await page.getByRole('button', { name: /Dégager la sortie/ }).click();
+    await expect(page.getByRole('dialog').locator('.thumb img')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+    expect(phone.problems).toEqual([]);
+    await phone.context.close();
+  });
   await test.step("prompts d'import à copier", async () => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await go(page, 'Import');

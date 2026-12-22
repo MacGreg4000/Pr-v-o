@@ -1,5 +1,5 @@
 import { CODE_BOOKS, type CodeBook } from '@preveo/shared';
-import { Button, Icon } from '@preveo/ui';
+import { Button, Icon, Notice } from '@preveo/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,36 +34,67 @@ export const BookFilter = ({ value, onChange }: { value: CodeBook | ''; onChange
 };
 
 /** Vignette d'un fichier, locale ou envoyée. */
-export function Thumb({ id, onRemove }: { id: string; onRemove?: () => void }) {
-  const url = useFileUrl(id);
+export function Thumb({ id, onRemove }: { id: string; onRemove?: () => void }) { return <Vignette url={useFileUrl(id)} onRemove={onRemove} />; }
+/** Photo choisie avant l'enregistrement de la fiche : elle n'est encore rangée nulle part. */
+export function DraftThumb({ blob, onRemove }: { blob: Blob; onRemove: () => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => { const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
+  return <Vignette url={url} onRemove={onRemove} />;
+}
+function Vignette({ url, onRemove }: { url: string | null; onRemove?: (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
     <span className="thumb">{url && <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="" loading="lazy" /></a>}
       {onRemove && <button type="button" className="icon-button" aria-label={t('common.remove')} onClick={onRemove}><Icon name="close" size={16} /></button>}</span>
   );
 }
-/** Appareil photo du téléphone, ou choix d'un fichier sur ordinateur. La photo reste sur l'appareil jusqu'à l'envoi. */
-export function PhotoButton({ entityType, entityId, label, onAdded }: { entityType: string; entityId: string; label: string; onAdded?: (id: string) => void }) {
-  const engine = useEngine();
-  const input = useRef<HTMLInputElement>(null);
+
+/**
+ * Photos déjà prises, ou appareil photo du téléphone.
+ * Deux boutons : avec « capture », un téléphone n'ouvre que l'appareil photo ; sans, certains n'ouvrent que la galerie.
+ */
+export function PhotoInput({ onPhoto, single, name }: { onPhoto: (blob: Blob) => Promise<unknown> | void; single?: boolean; name?: string }) {
+  const { t } = useTranslation();
+  const camera = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const take = async (input: HTMLInputElement) => {
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    setBusy(true); setError('');
+    for (const file of files) {
+      const blob = await shrinkPhoto(file);
+      // Rendue telle quelle : ce navigateur ne sait pas la lire, le serveur la refuserait plus tard.
+      if (blob === file) { setError(t('photo.unreadable')); continue; }
+      try { await onPhoto(blob); } catch { setError(t('photo.notKept')); }
+    }
+    setBusy(false);
+  };
   return (
-    <>
-      <Button icon="camera" onClick={() => input.current?.click()}>{label}</Button>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={async (e) => {
-        for (const file of [...(e.target.files ?? [])]) {
-          const id = crypto.randomUUID();
-          await engine.addFile({ id, entityType, entityId, blob: await shrinkPhoto(file), caption: null }, { entityType: entityType as never, mimeType: 'image/jpeg' });
-          onAdded?.(id);
-        }
-        e.target.value = '';
-      }} />
-    </>
+    <div className="stack">
+      <div className="row">
+        <Button icon="add" busy={busy} onClick={() => gallery.current?.click()}>{t(single ? 'photo.chooseOne' : 'photo.choose')}</Button>
+        <span className="touch-only"><Button icon="camera" busy={busy} onClick={() => camera.current?.click()}>{t('photo.take')}</Button></span>
+      </div>
+      <input ref={gallery} type="file" accept="image/*" multiple={!single} hidden data-testid={name ?? 'photos'} onChange={(e) => void take(e.target)} />
+      <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void take(e.target)} />
+      {error && <Notice tone="danger">{error}</Notice>}
+    </div>
   );
 }
-export function PhotoStrip({ entityId, editable }: { entityId: string; editable: boolean }) {
+/** Range la photo sur l'appareil et la met en file d'envoi. */
+export function useAddPhoto() {
+  const engine = useEngine();
+  return async (entityType: 'finding' | 'action', entityId: string, blob: Blob, id: string = crypto.randomUUID()) => {
+    await engine.addFile({ id, entityType, entityId, blob, caption: null }, { entityType, mimeType: 'image/jpeg' });
+    return id;
+  };
+}
+export function PhotoStrip({ entityId, editable, except }: { entityId: string; editable: boolean; except?: string | null | undefined }) {
   const engine = useEngine();
   const rows = useLiveQuery(() => engine.db.mediaFiles.where('entityId').equals(entityId).toArray(), [engine, entityId]);
-  const ids = (rows ?? []).filter((r) => !r.deletedAt && r.mimeType.startsWith('image/')).map((r) => r.id);
+  const ids = (rows ?? []).filter((r) => !r.deletedAt && r.id !== except && r.mimeType.startsWith('image/')).map((r) => r.id);
   if (!ids.length) return null;
   const remove = async (id: string) => { if (await engine.db.files.get(id)) await engine.discardFile(id); else await engine.write('mediaFiles', id, {}, 'delete'); };
   return <div className="thumbs">{ids.map((id) => <Thumb key={id} id={id} onRemove={editable ? () => void remove(id) : undefined} />)}</div>;

@@ -8,7 +8,7 @@ import { isEditor, usePeople, useSites } from '../lib/access.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { shortDate, today } from '../lib/format.ts';
 import { useReady, useSession } from '../lib/session.tsx';
-import { BookFilter, BookPicker, Books, PhotoButton, Segmented, Thumb } from '../lib/widgets.tsx';
+import { BookFilter, BookPicker, Books, DraftThumb, PhotoInput, PhotoStrip, Segmented, Thumb, useAddPhoto } from '../lib/widgets.tsx';
 
 const ORDER = { late: 0, soon: 1, later: 2, missing: 3 } as const;
 const RANK = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
@@ -80,25 +80,43 @@ export function ActionDialog({ action, preset, onClose }: { action: Action | nul
   const editor = isEditor(me.role) && (!action?.siteId || sites.find((s) => s.id === action.siteId)?.canWrite !== false);
   const [v, setV] = useState<Draft>(action ?? { title: '', priority: 'medium', status: 'open', codeBooks: [], siteId: sites.length === 1 ? sites[0]!.id : null, ...preset });
   const [error, setError] = useState('');
+  const addPhoto = useAddPhoto();
+  // Une nouvelle action n'existe pas encore : ses photos attendent ici, et rien ne traîne si la personne renonce.
+  const [drafts, setDrafts] = useState<Blob[]>([]);
+  const [draftProof, setDraftProof] = useState<Blob | null>(null);
   const set = (p: Partial<Action>) => setV({ ...v, ...p });
   const closing = v.status === 'done';
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (closing && needsProof(v) && !v.closureNote && !v.proofMediaId) { setError(t('actions.proofRequired')); return; }
+    if (closing && needsProof(v) && !v.closureNote && !v.proofMediaId && !draftProof) { setError(t('actions.proofRequired')); return; }
     const fields = editor ? (['siteId', 'findingId', 'inventoryItemId', 'title', 'description', 'codeBooks', 'measureType', 'legalRefCode', 'assigneeUserId', 'assigneeName', 'assigneeEmail', 'dueDate', 'priority', 'status', 'closureNote', 'proofMediaId'] as const) : (['status', 'closureNote', 'proofMediaId'] as const);
     const changes = Object.fromEntries(fields.filter((k) => k in v && (!action || JSON.stringify(v[k] ?? null) !== JSON.stringify(action[k] ?? null))).map((k) => [k, v[k] ?? null]));
     let id = action?.id;
-    if (action) await write.update('actions', action.id, changes); else id = await write.create('actions', changes);
+    if (action) await write.update('actions', action.id, changes);
+    else {
+      // La preuve ne peut citer qu'une action déjà créée : la clôture suit donc dans un second envoi.
+      id = await write.create('actions', draftProof ? { ...changes, status: 'open' } : changes);
+      for (const b of drafts) await addPhoto('action', id, b);
+      if (draftProof) await write.update('actions', id, { proofMediaId: await addPhoto('action', id, draftProof), status: v.status });
+    }
     notify(t('common.saved')); onClose(id);
   };
   const readOnly = !editor && !(me.role === 'contributor' && action);
   const proofId = v.proofMediaId;
+  const photos = (
+    <div className="field"><span className="label">{t('finding.photos')}</span>
+      {action && <PhotoStrip entityId={action.id} editable={editor} except={proofId} />}
+      {drafts.length > 0 && <div className="thumbs">{drafts.map((b, i) => <DraftThumb key={i} blob={b} onRemove={() => setDrafts(drafts.filter((x) => x !== b))} />)}</div>}
+      {!readOnly && <><PhotoInput onPhoto={(b) => (action ? addPhoto('action', action.id, b) : setDrafts((d) => [...d, b]))} /><small className="muted">{t('photo.faces')}</small></>}
+    </div>
+  );
   return (
     <Dialog title={t(action ? 'actions.edit' : 'actions.new')} closeLabel={t('common.close')} onClose={() => onClose()}>
       <form className="stack" onSubmit={submit}>
         {editor ? <>
           <TextField label={t('actions.name')} value={v.title} onChange={(x) => set({ title: x })} required autoFocus={!action} maxLength={300} />
           <div className="field"><label htmlFor="action-desc">{t('actions.description')}</label><textarea id="action-desc" className="input" rows={3} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></div>
+          {photos}
           <div className="grid">
             <SelectField label={t('actions.site')} value={v.siteId ?? ''} onChange={(x) => set({ siteId: x || null })} options={[['', t('actions.none')], ...sites.filter((s) => s.canWrite).map((s) => [s.id, s.name] as const)]} />
             <TextField label={t('actions.due')} type="date" value={v.dueDate ?? ''} onChange={(x) => set({ dueDate: x || null })} />
@@ -109,12 +127,13 @@ export function ActionDialog({ action, preset, onClose }: { action: Action | nul
           {!v.assigneeUserId && v.assigneeName !== null && v.assigneeName !== undefined && <div className="grid"><TextField label={t('common.name')} value={v.assigneeName} onChange={(x) => set({ assigneeName: x })} /><TextField label={t('common.email')} type="email" value={v.assigneeEmail ?? ''} onChange={(x) => set({ assigneeEmail: x })} /></div>}
           <SelectField label={t('actions.measure')} value={v.measureType ?? ''} onChange={(x) => set({ measureType: (x || null) as Action['measureType'] })} options={[['', '–'], ...MEASURE_TYPES.map((m) => [m, t(`actions.measures.${m}`)] as const)]} />
           <BookPicker value={v.codeBooks} onChange={(x) => set({ codeBooks: x })} />
-        </> : <div className="stack"><h3>{v.title}</h3>{v.description && <p>{v.description}</p>}<p className="muted">{[v.dueDate && `${t('actions.due')} ${shortDate(v.dueDate)}`, t(`priority.${v.priority}`)].filter(Boolean).join(' · ')}</p></div>}
+        </> : <div className="stack"><h3>{v.title}</h3>{v.description && <p>{v.description}</p>}<p className="muted">{[v.dueDate && `${t('actions.due')} ${shortDate(v.dueDate)}`, t(`priority.${v.priority}`)].filter(Boolean).join(' · ')}</p>{photos}</div>}
         {!readOnly && <Segmented label={t('common.status')} value={v.status} onChange={(x) => { setError(''); set({ status: x }); }} options={ACTION_STATUSES.filter((s) => editor || s !== 'cancelled').map((s) => [s, t(`actions.status.${s}`)] as const)} />}
-        {(closing || v.closureNote || proofId) && <div className="stack">
+        {(closing || v.closureNote || proofId || draftProof) && <div className="stack">
           <div className="field"><label htmlFor="action-note">{t('actions.note')}</label><textarea id="action-note" className="input" rows={2} value={v.closureNote ?? ''} onChange={(e) => set({ closureNote: e.target.value })} readOnly={readOnly} /></div>
           {proofId && <div className="thumbs"><Thumb id={proofId} onRemove={readOnly ? undefined : () => set({ proofMediaId: null })} /></div>}
-          {!readOnly && action && <PhotoButton entityType="action" entityId={action.id} label={t('actions.proof')} onAdded={(id) => set({ proofMediaId: id })} />}
+          {draftProof && <div className="thumbs"><DraftThumb blob={draftProof} onRemove={() => setDraftProof(null)} /></div>}
+          {!readOnly && <div className="field"><span className="label">{t('actions.proof')}</span><PhotoInput single name="proof" onPhoto={async (b) => { if (action) { const id = await addPhoto('action', action.id, b); setV((x) => ({ ...x, proofMediaId: id })); } else setDraftProof(b); }} /></div>}
           {needsProof(v) && closing && <p className="note">{t('actions.proofRequired')}</p>}
         </div>}
         {error && <Notice tone="danger">{error}</Notice>}

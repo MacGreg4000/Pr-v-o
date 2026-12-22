@@ -229,3 +229,7 @@ ol.rows .line .field { flex: 1 1 220px; }
 
 .line.wrap > .prompt { flex: 1 1 100%; min-width: 0; }
 .prompt pre { margin: 0; max-height: 340px; overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* L'appareil photo n'a de sens qu'au doigt : sur ordinateur, les deux boutons feraient la même chose. */
+.touch-only { display: none; }
+@media (any-pointer: coarse) { .touch-only { display: contents; } }

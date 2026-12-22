@@ -8,7 +8,7 @@ import { isEditor, usePeople, useSites } from '../lib/access.ts';
 import { saveBlob, shortDate } from '../lib/format.ts';
 import { visitReportPdf } from '../lib/reports.ts';
 import { useReady, useSession } from '../lib/session.tsx';
-import { BookPicker, Books, PhotoButton, PhotoStrip, Segmented, SignaturePad } from '../lib/widgets.tsx';
+import { BookPicker, Books, PhotoInput, PhotoStrip, Segmented, SignaturePad, useAddPhoto } from '../lib/widgets.tsx';
 import { ActionDialog, tone } from './Actions.tsx';
 
 const TONE = { low: 'neutral', medium: 'warning', high: 'danger', critical: 'danger' } as const;
@@ -126,6 +126,7 @@ function Findings({ visit, editable }: { visit: VisitRow; editable: boolean }) {
 function FindingDialog({ id, visit, editable, onClose }: { id: string; visit: VisitRow; editable: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const f = useRow('findings', id);
+  const addPhoto = useAddPhoto();
   const write = useWrite();
   const actions = useRows('actions');
   const [v, setV] = useState<Finding | null>(null);
@@ -152,7 +153,7 @@ function FindingDialog({ id, visit, editable, onClose }: { id: string; visit: Vi
           <TextField label={t('finding.name')} value={v.title} onChange={(x) => set({ title: x })} required maxLength={300} />
           <Segmented label={t('finding.severity')} value={v.severity} onChange={(x) => set({ severity: x })} options={SEVERITIES.map((s) => [s, t(`severity.${s}`)] as const)} />
           <div className="field"><label htmlFor="finding-desc">{t('finding.description')}</label><textarea id="finding-desc" className="input" rows={3} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value || null })} /></div>
-          <div className="field"><span className="label">{t('finding.photos')}</span><PhotoStrip entityId={id} editable /><div className="row"><PhotoButton entityType="finding" entityId={id} label={t('finding.addPhoto')} /><small className="muted">{t('finding.faces')}</small></div></div>
+          <div className="field"><span className="label">{t('finding.photos')}</span><PhotoStrip entityId={id} editable /><PhotoInput onPhoto={(b) => addPhoto('finding', id, b)} /><small className="muted">{t('photo.faces')}</small></div>
           <BookPicker value={v.codeBooks} onChange={(x) => set({ codeBooks: x })} />
           <TextField label={t('finding.legalRef')} hint={t('finding.legalRefHint')} value={v.legalRefCode ?? ''} onChange={proposeBook} maxLength={60} />
         </> : <div className="stack"><h3>{v.title}</h3><p className="muted">{t(`severity.${v.severity}`)} · {t(`finding.status.${v.status}`)}</p>{v.description && <p>{v.description}</p>}<PhotoStrip entityId={id} editable={false} /><Books value={v.codeBooks} /></div>}
