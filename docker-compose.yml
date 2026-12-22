@@ -31,6 +31,8 @@ services:
       ADMIN_CODE_REQUIRED: ${ADMIN_CODE_REQUIRED:-true}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Prévéo <no-reply@exemple.test>}
+      REMINDER_HOUR: ${REMINDER_HOUR:-7}
+      TZ: Europe/Brussels
       MEDIA_DIR: /data/media
       BACKUP_STATUS: /status/backup.json
     volumes: ["media:/data/media", "backup_status:/status:ro"]

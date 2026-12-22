@@ -195,7 +195,7 @@ Un seul `docker-compose.yml`, trois services (`db`, `api`, `web`) ; seul `web` p
 - `api` : image Node 26 multi-étapes, sans état. Migrations au démarrage avec `MIGRATION_DATABASE_URL`, puis fonctionnement avec `DATABASE_URL` (`preveo_app`). Échec de migration = pas de démarrage.
 - `web` : Nginx, fichiers statiques et relais `/api`.
 - **Stockage médias** derrière une interface (`put`, `get`, `delete`) : disque local d'abord, stockage S3 européen ensuite.
-- **Tâches planifiées** (échéances, relances, purge) protégées par un verrou PostgreSQL, pour qu'une seule instance les exécute.
+- **Tâches planifiées** (échéances, relances, purge) protégées par une clé unique dans PostgreSQL (`reminders_sent` pour les relances), pour qu'une seule instance les exécute.
 
 ### Paliers
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { type BackupStatus, can, companySchema, exportLogSchema, LOGO_MAX_BYTES, normalizeBce, type Company, type Site, siteSchema } from '@preveo/shared';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { type BackupStatus, can, companySchema, exportLogSchema, LOGO_MAX_BYTES, normalizeBce, type Company, type ReminderStatus, type Site, siteSchema } from '@preveo/shared';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import sharp from 'sharp';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { companies, mediaFiles, sites } from '../db/schema.ts';
 import { audit, inOrg, type OrgContext, requireOrg, type Services } from '../lib/context.ts';
 import { sha256 } from '../lib/crypto.ts';
 import { AppError, forbidden, notFound } from '../lib/errors.ts';
+import { sendTest } from '../lib/reminders.ts';
 
 const idParam = z.object({ id: z.uuid() });
 const backupFile = z.object({ ok: z.boolean(), at: z.number().nullable() });
@@ -31,6 +32,18 @@ export function companyRoutes(app: FastifyInstance, s: Services) {
     const { ok, at } = backupFile.parse(JSON.parse(text));
     const time = at === null ? null : at * 1000;
     return { state: !ok ? 'failed' : time === null || Date.now() - time > BACKUP_MAX_AGE ? 'late' : 'ok', at: time === null ? null : new Date(time).toISOString() };
+  });
+
+  app.get('/api/reminders', async (req, reply): Promise<ReminderStatus> => {
+    const c = await requireOrg(s, req, reply, can.manageCompany);
+    const [row] = await inOrg(s, c, (tx) => tx.execute<{ at: string | null }>(sql`select to_char(max(sent_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at from reminders_sent where recipient = ''`));
+    return { ready: s.mailer.enabled, lastRun: row!.at };
+  });
+  app.post('/api/reminders/test', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const c = await requireOrg(s, req, reply, can.manageCompany);
+    if (!s.mailer.enabled) throw new AppError(409, 'mail_not_ready');
+    await sendTest(s, c).catch((e) => { req.log.error(e); throw new AppError(502, 'mail_test_failed'); });
+    return { ok: true };
   });
 
   app.patch('/api/company', async (req, reply) => {

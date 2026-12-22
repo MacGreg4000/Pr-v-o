@@ -1,5 +1,5 @@
 import type { Device } from '@preveo/shared';
-import { Badge, Button, Dialog, Notice, PageHead, Panel, TextField } from '@preveo/ui';
+import { Badge, Button, Checkbox, Dialog, Notice, PageHead, Panel, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api.ts';
@@ -15,7 +15,7 @@ export function Account() {
   const { me } = useReady();
   const { refresh, notify } = useSession();
   const devices = useResource<Device[]>('/me/devices');
-  const profile = useAction(), password = useAction(), code = useAction();
+  const profile = useAction(), password = useAction(), code = useAction(), reminders = useAction();
   const [fullName, setFullName] = useState(me.user.fullName);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -49,6 +49,10 @@ export function Account() {
         {password.error && <Notice tone="danger">{password.error}</Notice>}
         <div><Button variant="primary" type="submit" busy={password.busy} disabled={next.length < 12}>{t('common.save')}</Button></div>
       </form></Panel>
+      <Panel title={t('reminders.title')} sub={t('reminders.mineSub')}>
+        <Checkbox label={t('reminders.mine')} checked={me.reminders} onChange={(on) => void reminders.run(async () => { await api('PUT', '/me/reminders', { reminders: on }); await refresh(); })} />
+        {reminders.error && <Notice tone="danger">{reminders.error}</Notice>}
+      </Panel>
       <Panel title={t('account.devices')}><ul className="people">{devices.data?.map((d) => (
         <li key={d.id} className="row"><span><strong>{d.label}</strong> <span className="muted">{t('account.lastSeen', { date: new Date(d.lastSeenAt).toLocaleString('fr-BE', { dateStyle: 'medium', timeStyle: 'short' }) })}</span></span>
           {d.shared && <Badge>{t('account.shared')}</Badge>}

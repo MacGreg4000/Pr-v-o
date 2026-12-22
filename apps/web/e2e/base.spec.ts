@@ -83,6 +83,11 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await shot(page, '04-couleurs');
     await palette('Couleur secondaire').getByRole('button', { name: 'Choix automatique' }).click();
     await expect.poll(() => css('--second')).toContain('#ff8a1f');
+    // Sans serveur d'e-mail, l'écran le dit et ne propose pas d'essai.
+    await expect(page.getByText("Aucun serveur d'e-mail n'est réglé")).toBeVisible();
+    await expect(page.getByRole('button', { name: "M'envoyer un e-mail d'essai" })).toHaveCount(0);
+    await page.getByLabel('Envoyer les rappels aux membres').click();
+    await expect(page.getByLabel("Aussi aux responsables d'action sans compte")).not.toBeChecked();
     await page.getByLabel('Numéro BCE').fill('0123456700');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('alert')).toContainText('Numéro BCE incorrect');

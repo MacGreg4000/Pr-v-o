@@ -44,6 +44,7 @@ export const acceptSchema = tokenSchema.extend({ password: passwordSchema, fullN
 export const changePasswordSchema = z.object({ current: z.string().min(1).max(200), next: passwordSchema });
 export const codeBodySchema = z.object({ code: codeSchema });
 export const profileSchema = z.object({ fullName: text(120).min(1) });
+export const myRemindersSchema = z.object({ reminders: z.boolean() });
 
 const postal = z.string().trim().regex(/^[1-9]\d{3}$/).or(z.literal('')).nullable().transform((v) => v || null);
 const optionalEmail = z.email().max(254).or(z.literal('')).nullable().transform((v) => v || null);
@@ -62,6 +63,8 @@ export const companySchema = z.object({
   secondColor: z.string().toLowerCase().refine(isVisibleSecondColor).nullable(),
   documentFooter: optional(300),
   escalateAfterDays: z.number().int().min(1).max(90).nullable(),
+  remindersEnabled: z.boolean(),
+  remindersExternal: z.boolean(),
   sector: optional(120),
   employeeCount: z.number().int().min(0).max(1_000_000).nullable(),
   groupCode: z.enum(GROUP_CODES).nullable(),
@@ -116,15 +119,19 @@ export type Me = {
   scope: 'all' | 'assigned';
   /** La personne ne peut pas désactiver son code. */
   codeMandatory: boolean;
+  /** La personne reçoit les rappels par e-mail de cette entreprise. */
+  reminders: boolean;
   /** Code obligatoire mais pas encore activé : seul l'écran d'activation est accessible. */
   mfaSetupRequired: boolean;
 };
 /** none : pas encore de sauvegarde ; failed : la dernière a échoué ; late : plus rien depuis plus d'un jour et demi. */
 export type BackupStatus = { state: 'ok' | 'none' | 'failed' | 'late'; at: string | null };
+/** ready : un serveur d'e-mail est réglé ; lastRun : dernier passage réussi. */
+export type ReminderStatus = { ready: boolean; lastRun: string | null };
 export type Company = {
   id: string; name: string; legalForm: string | null; bceNumber: string | null; street: string | null;
   postalCode: string | null; city: string | null; phone: string | null; email: string | null; website: string | null;
-  brandColor: string | null; secondColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; logoMediaId: string | null;
+  brandColor: string | null; secondColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; remindersEnabled: boolean; remindersExternal: boolean; logoMediaId: string | null;
   sector: string | null; employeeCount: number | null; groupCode: (typeof GROUP_CODES)[number] | null;
   consultationBody: (typeof CONSULTATION_BODIES)[number] | null; seppName: string | null;
   seppTariffGroup: number | null; seppContractDate: string | null; fiscalYearStartMonth: number;

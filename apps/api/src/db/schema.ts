@@ -53,6 +53,8 @@ export const organizationMembers = pgTable('organization_members', {
   role: text('role').$type<Role>().notNull(),
   scope: text('scope').$type<'all' | 'assigned'>().notNull(),
   accessVersion: integer('access_version').notNull().default(1),
+  /** La personne accepte les rappels par e-mail de cette entreprise. */
+  reminders: boolean('reminders').notNull().default(true),
   createdAt: at('created_at').notNull().defaultNow(),
   revokedAt: at('revoked_at'),
 });
@@ -85,6 +87,8 @@ export const companies = pgTable('companies', {
   secondColor: text('second_color'),
   documentFooter: text('document_footer'),
   escalateAfterDays: integer('escalate_after_days'),
+  remindersEnabled: boolean('reminders_enabled').notNull().default(false),
+  remindersExternal: boolean('reminders_external').notNull().default(false),
   ...life,
 });
 export const sites = pgTable('sites', {

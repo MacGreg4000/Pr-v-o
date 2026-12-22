@@ -106,4 +106,20 @@ Sur une machine neuve : installer l'app, remettre l'ancien `.env` et le contenu 
 
 `corepack pnpm restore:test` rejoue tout cela sur des conteneurs séparés : à lancer chaque trimestre.
 
+## Rappels par e-mail
+
+Un e-mail groupé par personne, du lundi au vendredi à partir de 7 h, seulement s'il y a du nouveau. Rien ne part sans les deux réglages ci-dessous.
+
+1. Dans le `.env` du serveur, l'adresse du serveur d'e-mail et l'expéditeur que ce serveur autorise :
+
+   ```
+   SMTP_URL='smtps://utilisateur:mot-de-passe@smtp.exemple.test:465'
+   MAIL_FROM='Prévéo <prevention@exemple.test>'
+   ```
+
+   Port 587 : écrire `smtp://` au lieu de `smtps://`. Dans l'utilisateur et le mot de passe, `@` s'écrit `%40`, `#` `%23`, `/` `%2F`, `:` `%3A` et `%` `%25`. Puis `sudo docker compose up -d --wait`.
+2. Dans l'app, « Entreprise » : « M'envoyer un e-mail d'essai », puis « Envoyer les rappels aux membres ».
+
+Dès que `SMTP_URL` est rempli, les invitations et les mots de passe oubliés partent aussi par e-mail. Chacun peut couper ses rappels dans « Mon compte ». `REMINDER_HOUR` change l'heure. Si l'envoi échoue, l'app réessaie toutes les heures ; la raison est dans `sudo docker compose logs api`.
+
 Avant de vraies données : `SMTP_URL` renseigné et la copie des sauvegardes hors de la machine en place.

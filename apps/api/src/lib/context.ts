@@ -51,7 +51,7 @@ export async function requireSession(s: Services, req: FastifyRequest, reply: Fa
 }
 
 export const membershipsOf = (db: Db, userId: string) => withContext(db, { userId }, (tx) =>
-  tx.select({ id: organizations.id, name: organizations.name, requireMfa: organizations.requireMfa, role: organizationMembers.role, scope: organizationMembers.scope })
+  tx.select({ id: organizations.id, name: organizations.name, requireMfa: organizations.requireMfa, role: organizationMembers.role, scope: organizationMembers.scope, reminders: organizationMembers.reminders })
     .from(organizationMembers).innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
     .where(and(eq(organizationMembers.userId, userId), isNull(organizationMembers.revokedAt), isNull(organizations.deletedAt)))
     .orderBy(asc(organizationMembers.createdAt)));

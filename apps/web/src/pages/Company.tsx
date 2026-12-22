@@ -1,5 +1,5 @@
-import { type BackupStatus, type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, isVisibleSecondColor, LOGO_MAX_BYTES } from '@preveo/shared';
-import { Button, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
+import { type BackupStatus, type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, isVisibleSecondColor, LOGO_MAX_BYTES, type ReminderStatus } from '@preveo/shared';
+import { Button, Checkbox, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
 import { brand, secondOf } from '@preveo/ui-tokens';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,17 +14,21 @@ const number = (v: string) => (v === '' ? null : Number(v));
 export default function Company() {
   const { t } = useTranslation();
   const { refresh, notify } = useSession();
-  const company = useReady().company!;
+  const ready = useReady();
+  const company = ready.company!;
   const [v, setV] = useState<CompanyData>(company);
   const form = useAction();
   const look = useAction();
   const backup = useResource<BackupStatus>('/backup').data;
+  const reminders = useResource<ReminderStatus>('/reminders').data;
+  const mail = useAction();
+  const remind = (change: CompanyInput) => void mail.run(async () => { await api('PATCH', '/company', change); await refresh(); });
   const file = useRef<HTMLInputElement>(null);
   const logo = logoUrl(company);
   const text = (key: TextKey, label: string, extra: object = {}) => <TextField label={label} value={v[key] ?? ''} onChange={(x) => setV({ ...v, [key]: x })} {...extra} />;
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const { id: _i, logoMediaId: _l, brandColor: _b, secondColor: _s, ...rest } = v;
+    const { id: _i, logoMediaId: _l, brandColor: _b, secondColor: _s, remindersEnabled: _r, remindersExternal: _e, ...rest } = v;
     if (await form.run(async () => { await api('PATCH', '/company', rest satisfies CompanyInput); await refresh(); })) notify(t('common.saved'));
   };
   const color = (key: 'brandColor' | 'secondColor', value: string | null) => {
@@ -61,6 +65,14 @@ export default function Company() {
         {palette('secondColor', t('company.secondColor'), t('company.secondColorSub'), brand.secondPresets, company.secondColor ?? secondOf(main))}
         {look.error && <Notice tone="danger">{look.error}</Notice>}
       </Panel>
+      {reminders && <Panel title={t('reminders.title')} sub={t('reminders.sub')}>
+        {!reminders.ready && <Notice tone="warning">{t('reminders.notReady')}</Notice>}
+        <Checkbox label={t('reminders.enabled')} checked={company.remindersEnabled} onChange={(remindersEnabled) => remind({ remindersEnabled })} />
+        {company.remindersEnabled && <Checkbox label={t('reminders.external')} checked={company.remindersExternal} onChange={(remindersExternal) => remind({ remindersExternal })} />}
+        {reminders.lastRun && <p className="note">{t('reminders.lastRun', { date: dateTime(reminders.lastRun) })}</p>}
+        {mail.error && <Notice tone="danger">{mail.error}</Notice>}
+        {reminders.ready && <div><Button busy={mail.busy} onClick={() => void mail.run(async () => { await api('POST', '/reminders/test'); notify(t('reminders.testDone', { email: ready.me.user.email })); })}>{t('reminders.test')}</Button></div>}
+      </Panel>}
       <form className="stack" onSubmit={save}>
         <Panel title={t('company.identity')}>
           <div className="grid">

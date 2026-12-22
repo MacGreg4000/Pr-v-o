@@ -10,6 +10,7 @@ const envSchema = z.object({
   BACKUP_STATUS: z.string().optional(),
   ADMIN_CODE_REQUIRED: z.string().optional().transform((v) => v !== 'false'),
   SMTP_URL: z.string().optional().transform((v) => v || null),
+  REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(7),
   MAIL_FROM: z.string().default('Prévéo <no-reply@exemple.test>'),
 });
 
@@ -18,6 +19,8 @@ export type Config = {
   adminCodeRequired: boolean;
   dev: boolean; port: number; origin: string; secureCookie: boolean; databaseUrl: string;
   key: Buffer; mediaDir: string; smtpUrl: string | null; mailFrom: string;
+  /** Heure des rappels, en semaine. */
+  reminderHour?: number;
   /** Résultat écrit par le conteneur « backup ». Absent en développement sans Docker. */
   backupStatus?: string | undefined;
 };
@@ -30,6 +33,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminCodeRequired: e.ADMIN_CODE_REQUIRED,
     dev: e.APP_ENV === 'development', port: e.PORT, origin: new URL(e.PUBLIC_URL).origin,
     secureCookie: e.PUBLIC_URL.startsWith('https:'), databaseUrl: e.DATABASE_URL,
-    key: Buffer.from(e.AUTH_ENCRYPTION_KEY, 'base64'), mediaDir: e.MEDIA_DIR, smtpUrl: e.SMTP_URL, mailFrom: e.MAIL_FROM, backupStatus: e.BACKUP_STATUS,
+    key: Buffer.from(e.AUTH_ENCRYPTION_KEY, 'base64'), mediaDir: e.MEDIA_DIR, smtpUrl: e.SMTP_URL, mailFrom: e.MAIL_FROM, backupStatus: e.BACKUP_STATUS, reminderHour: e.REMINDER_HOUR,
   };
 }

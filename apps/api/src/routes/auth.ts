@@ -1,11 +1,11 @@
 import {
-  acceptSchema, changePasswordSchema, codeBodySchema, forgotSchema, loginSchema, type Device, type Me, profileSchema, tokenSchema,
+  acceptSchema, changePasswordSchema, codeBodySchema, forgotSchema, loginSchema, type Device, type Me, myRemindersSchema, profileSchema, tokenSchema,
 } from '@preveo/shared';
 import { and, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { Db, Tx } from '../db/client.ts';
-import { authTokens, sessions, users } from '../db/schema.ts';
+import { type Db, type Tx, withContext } from '../db/client.ts';
+import { authTokens, organizationMembers, sessions, users } from '../db/schema.ts';
 import { codeMandatoryFor, COOKIE, currentMembership, membershipsOf, requireSession, type Services, type Session, sessionLifetime, setSessionCookie } from '../lib/context.ts';
 import {
   decrypt, encrypt, hashPassword, newRecoveryCodes, newToken, newTotpSecret, NO_PASSWORD, recoveryHash, sha256, totpStep, totpUri, verifyPassword,
@@ -156,13 +156,21 @@ export function authRoutes(app: FastifyInstance, s: Services) {
     return {
       user: { id, email, fullName, totpEnabled: Boolean(totpEnabledAt) }, sharedDevice: session.shared,
       organizations: all.map((o) => ({ id: o.id, name: o.name, role: o.role })),
-      organizationId: current.id, organizationName: current.name, role: current.role, scope: current.scope, codeMandatory, mfaSetupRequired,
+      organizationId: current.id, organizationName: current.name, role: current.role, scope: current.scope, reminders: current.reminders, codeMandatory, mfaSetupRequired,
     };
   });
 
   app.patch('/api/me', async (req, reply) => {
     const session = await requireSession(s, req, reply);
     await db.update(users).set(profileSchema.parse(req.body)).where(eq(users.id, session.user.id));
+    return { ok: true };
+  });
+
+  app.put('/api/me/reminders', async (req, reply) => {
+    const session = await requireSession(s, req, reply);
+    const { current } = await currentMembership(s, req, session);
+    const { reminders } = myRemindersSchema.parse(req.body);
+    await withContext(db, { userId: session.user.id, organizationId: current.id }, (tx) => tx.update(organizationMembers).set({ reminders }).where(and(eq(organizationMembers.organizationId, current.id), eq(organizationMembers.userId, session.user.id))));
     return { ok: true };
   });
 
