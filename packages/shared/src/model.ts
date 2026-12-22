@@ -119,6 +119,8 @@ export type Me = {
   /** Code obligatoire mais pas encore activé : seul l'écran d'activation est accessible. */
   mfaSetupRequired: boolean;
 };
+/** none : pas encore de sauvegarde ; failed : la dernière a échoué ; late : plus rien depuis plus d'un jour et demi. */
+export type BackupStatus = { state: 'ok' | 'none' | 'failed' | 'late'; at: string | null };
 export type Company = {
   id: string; name: string; legalForm: string | null; bceNumber: string | null; street: string | null;
   postalCode: string | null; city: string | null; phone: string | null; email: string | null; website: string | null;

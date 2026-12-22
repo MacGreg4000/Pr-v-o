@@ -32,13 +32,41 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-Prévéo <no-reply@exemple.test>}
       MEDIA_DIR: /data/media
-    volumes: [media:/data/media]
+      BACKUP_STATUS: /status/backup.json
+    volumes: ["media:/data/media", "backup_status:/status:ro"]
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     restart: unless-stopped
     depends_on: { api: { condition: service_healthy } }
     # Par défaut, visible seulement sur cette machine. Voir README avant de changer APP_BIND.
     ports: ["${APP_BIND:-127.0.0.1}:${APP_PORT:-8088}:80"]
+  # « nocopy » : le dossier des photos doit rester au nom de l'API sur une installation neuve.
+  # Chaque nuit : base et photos dans ./backups, relues aussitôt. Voir README.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    command: ["loop"]
+    environment: &backup_env
+      PGHOST: db
+      PGUSER: preveo_admin
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: preveo
+      TZ: Europe/Brussels
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_DAYS: ${BACKUP_DAYS:-30}
+    volumes: ["./scripts:/scripts:ro", "${BACKUP_DIR:-./backups}:/backups", "media:/media:ro,nocopy", "backup_status:/status"]
+    healthcheck: { test: ["CMD", "sh", "/scripts/backup.sh", "health"], interval: 10s, start_period: 10s }
+  # Lancé à la main seulement : « docker compose run --rm restore <nom> ».
+  restore:
+    image: postgres:16-alpine
+    profiles: [restore]
+    depends_on: { db: { condition: service_healthy } }
+    entrypoint: ["sh", "/scripts/backup.sh", "restore"]
+    environment: *backup_env
+    volumes: ["./scripts:/scripts:ro", "${BACKUP_DIR:-./backups}:/backups", "media:/media:nocopy", "backup_status:/status"]
 volumes:
   db:
   media:
+  backup_status:

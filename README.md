@@ -66,9 +66,10 @@ sudo docker compose up -d --build --wait
 
 Dans `.env`, remplacer `ORGANIZATION_NAME`, `ADMIN_NAME` et `ADMIN_EMAIL` **avant** le premier démarrage : ils ne sont lus qu'une fois. Diriger ensuite le proxy https vers `http://localhost:8088`.
 
-**Mettre à jour**, dans le même dossier, après une sauvegarde de la base :
+**Mettre à jour**, dans le même dossier. La première ligne fait une sauvegarde :
 
 ```bash
+sudo docker compose exec backup sh /scripts/backup.sh now
 sudo git pull --ff-only && sudo docker compose up -d --build --wait
 ```
 
@@ -78,4 +79,31 @@ Les données et `.env` sont conservés ; les migrations de la base s'appliquent 
 
 Par défaut, hors NAS, l'app n'est visible que sur la machine où elle tourne.
 
-Avant de vraies données : `SMTP_URL` renseigné, des sauvegardes de la base et des médias, et une copie de `AUTH_ENCRYPTION_KEY` conservée ailleurs.
+## Sauvegarder et restaurer
+
+Chaque nuit après 2 h, la base, les photos et les PDF sont copiés dans `backups/`, puis la copie de la base est rechargée à part pour prouver qu'elle est utilisable. Si la machine était éteinte, la sauvegarde se fait au démarrage. Elles sont gardées 30 jours. En cas d'échec, un message rouge s'affiche sur l'accueil des administrateurs. Réglages dans `.env` : `BACKUP_HOUR`, `BACKUP_DAYS`, `BACKUP_DIR` (le dossier doit exister).
+
+**Ces copies restent sur la même machine.** Il faut aussi copier ailleurs, chiffré, le dossier `backups/` **et le fichier `.env`** (sans `AUTH_ENCRYPTION_KEY`, les codes à 6 chiffres sont perdus). Sur Synology : Hyper Backup, vers un disque USB ou un autre lieu, avec le chiffrement côté client.
+
+Sauvegarder maintenant, puis voir la liste :
+
+```bash
+sudo docker compose exec backup sh /scripts/backup.sh now
+sudo docker compose exec backup sh /scripts/backup.sh list
+```
+
+Restaurer. Tout ce qui a été encodé après cette sauvegarde disparaît de l'app :
+
+```bash
+sudo docker compose stop web api backup
+sudo docker compose run --rm restore 2026-01-31_020000
+sudo docker compose up -d --wait
+```
+
+La sauvegarde est contrôlée et chargée à côté avant de remplacer la base : en cas d'erreur, rien n'est remplacé. L'ancienne base reste sous le nom `preveo_avant` jusqu'à la restauration suivante.
+
+Sur une machine neuve : installer l'app, remettre l'ancien `.env` et le contenu de `backups/`, lancer `sudo docker compose up -d --wait db`, puis les deux dernières commandes ci-dessus.
+
+`corepack pnpm restore:test` rejoue tout cela sur des conteneurs séparés : à lancer chaque trimestre.
+
+Avant de vraies données : `SMTP_URL` renseigné et la copie des sauvegardes hors de la machine en place.

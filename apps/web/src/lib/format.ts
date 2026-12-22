@@ -4,6 +4,7 @@ import { brand } from '@preveo/ui-tokens';
 
 export const today = () => isoDay(new Date());
 export const shortDate = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–');
+export const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-BE', { dateStyle: 'long', timeStyle: 'short' }) : '–');
 export const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' });
 export const dataUrl = (b: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = ko; r.readAsDataURL(b); });
 export const byText = <T,>(f: (x: T) => string) => (a: T, b: T) => f(a).localeCompare(f(b), 'fr', { numeric: true });

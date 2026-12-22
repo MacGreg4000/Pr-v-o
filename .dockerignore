@@ -5,4 +5,5 @@
 .env*
 .git
 volumes
+backups
 docs

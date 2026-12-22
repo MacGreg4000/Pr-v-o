@@ -1,6 +1,8 @@
 node_modules/
 dist/
 volumes/
+backups/*
+!backups/.gitkeep
 .env
 .env.nas
 .DS_Store

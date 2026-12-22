@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { can, companySchema, exportLogSchema, LOGO_MAX_BYTES, normalizeBce, type Company, type Site, siteSchema } from '@preveo/shared';
+import { readFile } from 'node:fs/promises';
+import { type BackupStatus, can, companySchema, exportLogSchema, LOGO_MAX_BYTES, normalizeBce, type Company, type Site, siteSchema } from '@preveo/shared';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import sharp from 'sharp';
@@ -11,6 +12,8 @@ import { sha256 } from '../lib/crypto.ts';
 import { AppError, forbidden, notFound } from '../lib/errors.ts';
 
 const idParam = z.object({ id: z.uuid() });
+const backupFile = z.object({ ok: z.boolean(), at: z.number().nullable() });
+const BACKUP_MAX_AGE = 36 * 3_600_000;
 const writable = (c: OrgContext, siteId: string) => can.manageSites(c.role) && (c.scope === 'all' || c.grants.get(siteId) === 'write');
 
 export function companyRoutes(app: FastifyInstance, s: Services) {
@@ -19,6 +22,15 @@ export function companyRoutes(app: FastifyInstance, s: Services) {
     const [row] = await inOrg(s, c, (tx) => tx.select().from(companies).where(eq(companies.id, c.companyId)));
     const { organizationId: _o, createdAt: _c, deletedAt: _d, hasCppt: _h, ...company } = row!;
     return company;
+  });
+
+  app.get('/api/backup', async (req, reply): Promise<BackupStatus> => {
+    await requireOrg(s, req, reply, can.manageCompany);
+    const text = s.config.backupStatus && await readFile(s.config.backupStatus, 'utf8').catch(() => null);
+    if (!text) return { state: 'none', at: null };
+    const { ok, at } = backupFile.parse(JSON.parse(text));
+    const time = at === null ? null : at * 1000;
+    return { state: !ok ? 'failed' : time === null || Date.now() - time > BACKUP_MAX_AGE ? 'late' : 'ok', at: time === null ? null : new Date(time).toISOString() };
   });
 
   app.patch('/api/company', async (req, reply) => {

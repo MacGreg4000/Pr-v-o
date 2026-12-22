@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Member, Role, Site, Teams } from '@preveo/shared';
@@ -322,6 +322,18 @@ describe('entreprise', () => {
     expect((await admin.get('/api/company')).body.consultationBody).toBeNull();
     expect((await admin.call('PATCH', '/api/company', { bceNumber: '0000000000', brandColor: '#1C6B45', website: 'https://exemple.test', phone: '', consultationBody: 'cppt' })).status).toBe(200);
     expect((await admin.get('/api/company')).body).toMatchObject({ bceNumber: '0000.000.000', brandColor: '#1c6b45', secondColor: '#facc15', phone: null, consultationBody: 'cppt' });
+  });
+
+  test('état des sauvegardes : réservé aux administrateurs', async () => {
+    const state = async () => (await admin.get('/api/backup')).body.state;
+    expect(await state()).toBe('none');
+    config.backupStatus = join(mkdtempSync(join(tmpdir(), 'preveo-')), 'backup.json');
+    const now = Math.floor(Date.now() / 1000);
+    for (const [ok, at, expected] of [[true, now, 'ok'], [true, now - 2 * 86400, 'late'], [false, now, 'failed'], [false, null, 'failed']] as const) {
+      writeFileSync(config.backupStatus, JSON.stringify({ ok, at }));
+      expect(await state()).toBe(expected);
+    }
+    expect((await new Client('personne@exemple.test').get('/api/backup')).status).toBe(401);
   });
 
   test('logo : réécrit en PNG, faux fichier refusé, invisible ailleurs', async () => {

@@ -1,9 +1,10 @@
-import type { Member, Person, Site, Teams } from '@preveo/shared';
-import { Avatar, Badge, Button, PageHead, Panel, Tile } from '@preveo/ui';
+import type { BackupStatus, Member, Person, Site, Teams } from '@preveo/shared';
+import { Avatar, Badge, Button, Notice, PageHead, Panel, Tile } from '@preveo/ui';
 import { useState } from 'react';
 import { type BlockKey, Customize, Dashboard, useBlocks } from './Dashboard.tsx';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { dateTime } from '../lib/format.ts';
 import { useResource } from '../lib/hooks.ts';
 import { useReady } from '../lib/session.tsx';
 import { managedBy } from '../lib/tree.ts';
@@ -27,6 +28,7 @@ export function Home() {
       <PageHead title={t('home.hello', { name: me.user.fullName.split(' ')[0] })} sub={`${today.charAt(0).toUpperCase()}${today.slice(1)} · ${company?.name}`}>
         <Button icon="edit" onClick={() => setCustom(true)}>{t('dashboard.customize')}</Button>
       </PageHead>
+      {admin && <BackupAlert />}
       <Dashboard show={show} />
       {sites && teams ? <>
         {admin && show('setup') && <Setup sites={sites} teams={teams} />}
@@ -35,6 +37,13 @@ export function Home() {
       {custom && <Customize blocks={blocks} onChange={setBlocks} onClose={() => setCustom(false)} />}
     </>
   );
+}
+
+/** Une sauvegarde qui échoue en silence ne se découvre que le jour où on en a besoin. */
+function BackupAlert() {
+  const { t } = useTranslation();
+  const b = useResource<BackupStatus>('/backup').data;
+  return b?.state === 'failed' || b?.state === 'late' ? <Notice tone="danger">{t(`backup.${b.state}`, { date: dateTime(b.at) })}</Notice> : null;
 }
 
 function Setup({ sites, teams }: { sites: Site[]; teams: Teams }) {

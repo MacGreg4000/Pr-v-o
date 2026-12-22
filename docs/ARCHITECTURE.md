@@ -208,7 +208,7 @@ Un seul `docker-compose.yml`, trois services (`db`, `api`, `web`) ; seul `web` p
 Le passage de 1 à 2 = restaurer la sauvegarde, copier les médias, changer le `.env`. Rien dans le code ne dépend de Synology.
 
 ### Sauvegardes
-`pg_dump -Fc` quotidien et copie des médias, chiffrés, hors site, conservés 30 jours. **Une restauration est testée** avant le premier pilote, puis chaque trimestre. Une demande d'effacement est rejouée après toute restauration.
+`pg_dump -Fc` quotidien, rechargé aussitôt dans une base à part, et copie des médias manquants, contrôlés par empreinte ; conservés 30 jours (`scripts/backup.sh`, procédure dans le README). La copie chiffrée hors site reste à faire par l'hébergeur (Hyper Backup sur Synology). **Une restauration est testée** avant le premier pilote, puis chaque trimestre. Une demande d'effacement est rejouée après toute restauration.
 
 ## 11. `.env.example`
 

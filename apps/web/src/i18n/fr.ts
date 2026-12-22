@@ -28,6 +28,10 @@ export const fr = {
     identity: "Coordonnées de l'entreprise", identitySub: 'Reprises en tête de tous vos documents', logo: 'Logo', logoSub: "Affiché dans l'app et sur les PDF", site: 'Premier site', siteSub: 'Bureau, atelier, entrepôt, chantier…', member: 'Premier collègue invité', memberSub: "Chacun avec son propre accès", team: 'Services et responsables', teamSub: 'Pour savoir qui suit quelles actions',
     done: 'Fait', todo: 'À faire', sites: 'Vos sites', team2: 'Votre équipe', noSite: "Aucun site ne vous est encore ouvert. Demandez à votre administrateur.", noTeam: "Vous n'êtes responsable d'aucune équipe.", managed: 'Personnes que vous suivez',
   },
+  backup: {
+    title: 'Sauvegardes', sub: 'Chaque nuit : la base, les photos et les PDF, relus aussitôt.', ok: 'Dernière sauvegarde complète : {{date}}.', none: 'Aucune sauvegarde pour le moment.',
+    failed: 'La dernière sauvegarde a échoué. Dernière complète : {{date}}. Prévenez la personne qui gère le serveur.', late: 'Les sauvegardes sont arrêtées. Dernière complète : {{date}}. Prévenez la personne qui gère le serveur.',
+  },
   company: {
     title: 'Entreprise', sub: 'Ces informations figurent sur tous vos documents et exports.', identity: 'Coordonnées', legalForm: 'Forme juridique', bce: 'Numéro BCE', street: 'Rue et numéro', postalCode: 'Code postal', city: 'Ville', phone: 'Téléphone', website: 'Site web', websiteHint: 'Commence par https://', footer: 'Pied de page des documents',
     logo: 'Logo', logoSub: 'PNG, JPEG ou WebP, 2 Mo maximum.', logoAlt: 'Logo de {{name}}', chooseLogo: 'Choisir une image', noLogo: 'Votre logo',

@@ -7,6 +7,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   AUTH_ENCRYPTION_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, '32 octets en base64 attendus'),
   MEDIA_DIR: z.string().default('/data/media'),
+  BACKUP_STATUS: z.string().optional(),
   ADMIN_CODE_REQUIRED: z.string().optional().transform((v) => v !== 'false'),
   SMTP_URL: z.string().optional().transform((v) => v || null),
   MAIL_FROM: z.string().default('Prévéo <no-reply@exemple.test>'),
@@ -17,6 +18,8 @@ export type Config = {
   adminCodeRequired: boolean;
   dev: boolean; port: number; origin: string; secureCookie: boolean; databaseUrl: string;
   key: Buffer; mediaDir: string; smtpUrl: string | null; mailFrom: string;
+  /** Résultat écrit par le conteneur « backup ». Absent en développement sans Docker. */
+  backupStatus?: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -27,6 +30,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminCodeRequired: e.ADMIN_CODE_REQUIRED,
     dev: e.APP_ENV === 'development', port: e.PORT, origin: new URL(e.PUBLIC_URL).origin,
     secureCookie: e.PUBLIC_URL.startsWith('https:'), databaseUrl: e.DATABASE_URL,
-    key: Buffer.from(e.AUTH_ENCRYPTION_KEY, 'base64'), mediaDir: e.MEDIA_DIR, smtpUrl: e.SMTP_URL, mailFrom: e.MAIL_FROM,
+    key: Buffer.from(e.AUTH_ENCRYPTION_KEY, 'base64'), mediaDir: e.MEDIA_DIR, smtpUrl: e.SMTP_URL, mailFrom: e.MAIL_FROM, backupStatus: e.BACKUP_STATUS,
   };
 }

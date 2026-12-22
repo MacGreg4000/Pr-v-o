@@ -59,6 +59,7 @@ Journal des décisions. Ajouter une ligne à chaque choix structurant. La versio
 | D51 | Design D43 inchangé, plus une couleur secondaire réglable par entreprise (menu actif, raccourci principal, progression, personnes). Sans choix : orange, ou turquoise si la principale est déjà rouge ou orange. Texte noir ou blanc calculé | Demandes de Grégory du 22/12/2026 : plus de contraste sans refaire le design, puis couleur réglable | Menu sombre et fonds neutres, refusés le 22/12/2026 |
 | D52 | PDF en style document : fond blanc, texte noir, couleur de l'entreprise en accent, constats numérotés. Remplace D48 | Demande de Grégory du 21/12/2026 | Bandeau en dégradé |
 | D53 | Relecture de sécurité : une fiche ne change pas de parent ; PDF, signature et preuve cités ne se suppriment pas ; propositions d'IA limitées aux sites de la personne ; un nouveau mot de passe coupe les IA connectées ; adresse réelle du visiteur transmise par le proxy | Défauts trouvés le 22/12/2026, chaque règle de droits a son test | — |
+| D54 | Sauvegarde chaque nuit dans `backups/`, base rechargée à part pour la vérifier, 30 jours gardés, échec affiché aux administrateurs. Non chiffrée sur place ; la copie hors site chiffrée est faite par Hyper Backup | Une sauvegarde jamais relue ne vaut rien ; chiffrer à côté de la clé n'apporte rien | Chiffrement et envoi hors site par l'app |
 
 ## Points ouverts
 

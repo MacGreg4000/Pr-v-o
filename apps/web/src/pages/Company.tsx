@@ -1,10 +1,11 @@
-import { type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, isVisibleSecondColor, LOGO_MAX_BYTES } from '@preveo/shared';
+import { type BackupStatus, type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, isVisibleSecondColor, LOGO_MAX_BYTES } from '@preveo/shared';
 import { Button, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
 import { brand, secondOf } from '@preveo/ui-tokens';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, RequestError } from '../lib/api.ts';
-import { useAction } from '../lib/hooks.ts';
+import { dateTime } from '../lib/format.ts';
+import { useAction, useResource } from '../lib/hooks.ts';
 import { logoUrl, useReady, useSession } from '../lib/session.tsx';
 
 type TextKey = 'name' | 'legalForm' | 'bceNumber' | 'street' | 'postalCode' | 'city' | 'phone' | 'email' | 'website' | 'documentFooter' | 'sector' | 'seppName';
@@ -17,6 +18,7 @@ export default function Company() {
   const [v, setV] = useState<CompanyData>(company);
   const form = useAction();
   const look = useAction();
+  const backup = useResource<BackupStatus>('/backup').data;
   const file = useRef<HTMLInputElement>(null);
   const logo = logoUrl(company);
   const text = (key: TextKey, label: string, extra: object = {}) => <TextField label={label} value={v[key] ?? ''} onChange={(x) => setV({ ...v, [key]: x })} {...extra} />;
@@ -78,6 +80,7 @@ export default function Company() {
             <TextField label={t('company.escalation')} hint={t('company.escalationHint')} type="number" min={1} max={90} value={v.escalateAfterDays ?? ''} onChange={(x) => setV({ ...v, escalateAfterDays: number(x) })} />
           </div>
         </Panel>
+        {backup && <Panel title={t('backup.title')} sub={t('backup.sub')}><Notice tone={backup.state === 'ok' ? 'success' : backup.state === 'none' ? 'warning' : 'danger'}>{t(`backup.${backup.state}`, { date: dateTime(backup.at) })}</Notice></Panel>}
         {form.error && <Notice tone="danger">{form.error}</Notice>}
         <div><Button variant="primary" type="submit" busy={form.busy}>{t('common.save')}</Button></div>
       </form>
