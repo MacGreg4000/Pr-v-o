@@ -96,7 +96,11 @@ export function Dialog({ title, onClose, closeLabel, children }: { title: string
   const id = useId();
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => d?.close(); }, []);
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog ref={ref} className="dialog" aria-labelledby={id} onCancel={(e) => {
+      // Quitter la galerie sans choisir émet aussi « cancel », qui remonte jusqu'ici : la fiche doit rester ouverte.
+      if (e.target !== ref.current) return;
+      e.preventDefault(); onClose();
+    }}>
       <header><h2 id={id}>{title}</h2><button type="button" className="icon-button" aria-label={closeLabel} onClick={onClose}><Icon name="close" /></button></header>
       {children}
     </dialog>

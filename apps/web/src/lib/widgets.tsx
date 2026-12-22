@@ -61,7 +61,6 @@ export function PhotoInput({ onPhoto, single, name }: { onPhoto: (blob: Blob) =>
   const [error, setError] = useState('');
   const take = async (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])];
-    input.value = '';
     setBusy(true); setError('');
     for (const file of files) {
       const blob = await shrinkPhoto(file);
@@ -69,6 +68,8 @@ export function PhotoInput({ onPhoto, single, name }: { onPhoto: (blob: Blob) =>
       if (blob === file) { setError(t('photo.unreadable')); continue; }
       try { await onPhoto(blob); } catch { setError(t('photo.notKept')); }
     }
+    // Vidé après lecture : certains téléphones jettent la photo dès que le champ est vidé.
+    input.value = '';
     setBusy(false);
   };
   return (

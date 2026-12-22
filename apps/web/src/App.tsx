@@ -3,7 +3,6 @@ import { brand } from '@preveo/ui-tokens';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
-import { useRegisterSW } from 'virtual:pwa-register/react';
 import { navigation } from './config/navigation.ts';
 import { DataProvider } from './data/store.tsx';
 import { Cover } from './lib/Cover.tsx';
@@ -12,6 +11,7 @@ import { SyncBar } from './lib/SyncBar.tsx';
 import { Mark } from './lib/Mark.tsx';
 import { ThemeButton } from './lib/ThemeButton.tsx';
 import { logoUrl, useReady, useSession } from './lib/session.tsx';
+import { useUpdate } from './lib/update.ts';
 import { Account } from './pages/Account.tsx';
 import { Home } from './pages/Home.tsx';
 import { Link } from './pages/Link.tsx';
@@ -40,6 +40,7 @@ export function App() {
   const { state, refresh } = useSession();
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const update = useUpdate();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   if (pathname === '/lien') return <Link />;
   if (Design && pathname === '/design') return <Suspense><Design /></Suspense>;
@@ -47,14 +48,13 @@ export function App() {
   if (state.status === 'error') return <div className="center stack"><p>{t('errors.network')}</p><Button variant="primary" onClick={() => void refresh()}>{t('common.retry')}</Button></div>;
   if (state.status === 'signed-out') return <Login />;
   if (state.me.mfaSetupRequired) return <Cover><MfaSetup onDone={refresh} mandatory /></Cover>;
-  return <DataProvider key={`${state.me.user.id}-${state.me.organizationId}`}><Shell /></DataProvider>;
+  return <DataProvider key={`${state.me.user.id}-${state.me.organizationId}`}><Shell update={update} /></DataProvider>;
 }
 
-function Shell() {
+function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
   const { t } = useTranslation();
   const { switchTo } = useSession();
   const { me, company } = useReady();
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
   const items = navigation.filter((n) => n.visible(me.role));
   const logo = logoUrl(company);
   return (
@@ -74,7 +74,7 @@ function Shell() {
       <main className="content">
         {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
         <SyncBar />
-        {needRefresh && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={() => void updateServiceWorker(true)}>{t('update.reload')}</Button></div>}
+        {update.ready && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={update.apply}>{t('update.reload')}</Button></div>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>
             <Route path="/" element={<Home />} />

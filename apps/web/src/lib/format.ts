@@ -27,15 +27,21 @@ export function saveBlob(blob: Blob, name: string) {
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
+/** Second essai : les très grandes photos passent parfois par une image ordinaire quand la voie rapide manque de mémoire. */
+async function decode(file: Blob) {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.src = url;
+  try { await img.decode(); return img; } catch { return null; } finally { URL.revokeObjectURL(url); }
+}
 /** Photo réduite à 1600 px avant d'être gardée : moins de place sur l'appareil, envoi plus rapide. */
 export async function shrinkPhoto(file: Blob, max = 1600): Promise<Blob> {
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return file;
+  const bitmap = await createImageBitmap(file).catch(() => decode(file));
+  if (!bitmap?.width) return file;
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  if (bitmap instanceof ImageBitmap) bitmap.close();
   return new Promise((done) => canvas.toBlob((b) => done(b ?? file), 'image/jpeg', 0.8));
 }
 /** Version réduite pour le PDF : un rapport plein de photos doit rester léger sur un téléphone. */

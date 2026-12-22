@@ -3,6 +3,7 @@ import { Badge, Button, Dialog, Notice, PageHead, Panel, TextField } from '@prev
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api.ts';
+import { dateTime } from '../lib/format.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
 import { LogoutButton } from '../lib/LogoutButton.tsx';
 import { useReady, useSession } from '../lib/session.tsx';
@@ -53,6 +54,7 @@ export function Account() {
           {d.shared && <Badge>{t('account.shared')}</Badge>}
           {d.current ? <Badge tone="success">{t('account.current2')}</Badge> : <Button onClick={() => void api('DELETE', `/me/devices/${d.id}`).then(devices.reload, devices.reload)}>{t('account.disconnect')}</Button>}</li>
       ))}</ul></Panel>
+      <p className="note">{t('account.version', { date: dateTime(__BUILT_AT__) })}</p>
       {dialog === 'enable' && <Dialog title={t('account.code')} closeLabel={t('common.close')} onClose={() => { setDialog(null); void refresh(); }}><MfaSetup onDone={async () => { setDialog(null); await refresh(); }} /></Dialog>}
       {dialog === 'disable' && <Dialog title={t('account.disable')} closeLabel={t('common.close')} onClose={() => setDialog(null)}><form className="stack" onSubmit={disable}>
         <TextField label={t('login.code')} value={digits} onChange={setDigits} autoComplete="one-time-code" inputMode="numeric" autoFocus required />

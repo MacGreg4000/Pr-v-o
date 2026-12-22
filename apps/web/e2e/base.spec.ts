@@ -282,6 +282,9 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await dialog.getByLabel('Action', { exact: true }).fill('Réparer le garde-corps');
     await dialog.getByTestId('photos').setInputFiles({ name: 'photo.heic', mimeType: 'image/heic', buffer: Buffer.from('illisible') });
     await expect(dialog.getByRole('alert')).toContainText('ne peut pas être lue');
+    // Revenir de la galerie sans choisir ne ferme pas la fiche.
+    await dialog.getByTestId('photos').evaluate((i) => i.dispatchEvent(new Event('cancel', { bubbles: true })));
+    await expect(dialog.getByLabel('Action', { exact: true })).toHaveValue('Réparer le garde-corps');
     await dialog.getByTestId('photos').setInputFiles(['public/icon-512.png', 'public/icon-192.png']);
     await expect(dialog.locator('.thumb img')).toHaveCount(2);
     await noOverflow(p);
