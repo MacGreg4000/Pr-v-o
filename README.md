@@ -106,6 +106,14 @@ Sur une machine neuve : installer l'app, remettre l'ancien `.env` et le contenu 
 
 `corepack pnpm restore:test` rejoue tout cela sur des conteneurs séparés : à lancer chaque trimestre.
 
+## Notifications
+
+La clochette marche sans réglage. Pour les notifications push, chacun ouvre la clochette sur son appareil et touche « Activer sur cet appareil ». Il faut une adresse `https://`, et que le serveur puisse joindre Internet.
+
+- **iPhone et iPad** : iOS 16.4 au moins, et l'app ajoutée à l'écran d'accueil, ouverte depuis son icône.
+- Changer `AUTH_ENCRYPTION_KEY` oblige chacun à les réactiver.
+- Un envoi refusé est noté dans `sudo docker compose logs api`.
+
 ## Rappels par e-mail
 
 Un e-mail groupé par personne, du lundi au vendredi à partir de 7 h, seulement s'il y a du nouveau. Rien ne part sans les deux réglages ci-dessous.

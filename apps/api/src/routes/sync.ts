@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { audit, inOrg, requireOrg, type Services } from '../lib/context.ts';
 import { sha256 } from '../lib/crypto.ts';
 import { AppError, notFound } from '../lib/errors.ts';
+import { deliver, type Stored } from '../lib/notifications.ts';
 import { insertRow, selectRows } from '../lib/rows.ts';
 import { applyMutation, managedUsers, mediaParent, pull, push, visibility } from '../lib/sync.ts';
 
@@ -24,8 +25,10 @@ export function syncRoutes(app: FastifyInstance, s: Services) {
   app.post('/api/sync', { bodyLimit: 5 * 1024 * 1024 }, async (req, reply) => {
     const c = await requireOrg(s, req, reply);
     const { clientId, mutations } = syncPushSchema.parse(req.body);
-    const results = [];
-    for (const m of mutations) results.push(await push(s, c, clientId, m));
+    const results = [], stored: Stored[] = [];
+    for (const m of mutations) results.push(await push(s, c, clientId, m, stored));
+    // L'appareil n'attend pas les services de notification.
+    void deliver(s, c.organizationId, stored, (e, message) => req.log.error(e, message));
     return { results };
   });
 

@@ -7,9 +7,10 @@ import { accessGrants, auditLogs, companies, organizationMembers, organizations,
 import { sha256 } from './crypto.ts';
 import { AppError, forbidden, notFound } from './errors.ts';
 import type { Mailer } from './mailer.ts';
+import type { Pusher } from './push.ts';
 import type { Storage } from './storage.ts';
 
-export type Services = { config: Config; db: Db; mailer: Mailer; storage: Storage };
+export type Services = { config: Config; db: Db; mailer: Mailer; storage: Storage; push?: Pusher };
 export type Session = { id: string; mfaAt: Date | null; shared: boolean; user: typeof users.$inferSelect };
 export type OrgContext = {
   session: Session; userId: string; organizationId: string; organizationName: string; companyId: string;

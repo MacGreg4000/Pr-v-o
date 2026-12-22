@@ -213,7 +213,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('button', { name: 'Valider' }).click();
     await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
     await page.getByRole('link', { name: 'Claire D.' }).click();
-    await expect(page.getByText('Cet appareil')).toBeVisible();
+    await expect(page.getByText('Cet appareil', { exact: true })).toBeVisible();
     await noOverflow(page);
     await shot(page, '12-compte');
     // Aucune largeur ne doit faire déborder un écran d'administrateur, qui a le menu le plus long.
@@ -345,6 +345,62 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await images.first().locator('xpath=ancestor::span[1]').getByRole('button', { name: 'Supprimer' }).click();
     await expect(images).toHaveCount(1);
     await page.getByRole('button', { name: 'Fermer' }).click();
+    expect(phone.problems).toEqual([]);
+    await phone.context.close();
+  });
+  await test.step('notifications : clochette, activation et message reçu', async () => {
+    await go(page, 'Actions');
+    await page.getByRole('button', { name: /Réparer le garde-corps/ }).click();
+    await page.getByRole('dialog').getByLabel('Confiée à').selectOption({ label: 'Karim B.' });
+    await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
+    const phone = await open(browser, { viewport: { width: 390, height: 844 }, permissions: ['notifications'] });
+    const p = phone.page;
+    // Le service du navigateur n'est pas appelé : l'abonnement est imité, tout le reste est réel.
+    await p.addInitScript(() => {
+      let active = false;
+      const key = (n: number, first: number) => btoa(String.fromCharCode(first, ...new Uint8Array(n - 1).fill(1))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const fake = { toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/essai', keys: { p256dh: key(65, 4), auth: key(16, 1) } }), unsubscribe: async () => { active = false; return true; } } as unknown as PushSubscription;
+      PushManager.prototype.subscribe = async () => { active = true; return fake; };
+      PushManager.prototype.getSubscription = async () => (active ? fake : null);
+    });
+    await signIn(p, 'karim.b@exemple.test');
+    await expect(p.locator('.bell-count')).toHaveText('1');
+    await noOverflow(p);
+    await p.getByRole('button', { name: 'Notifications : 1 non lue' }).click();
+    const dialog = p.getByRole('dialog', { name: 'Notifications' });
+    await expect(dialog.getByRole('button', { name: /Une action vous est confiée/ })).toContainText('Réparer le garde-corps');
+    await dialog.getByRole('button', { name: 'Activer sur cet appareil' }).click();
+    await expect(dialog.getByText('Cet appareil vous prévient')).toBeVisible();
+    await shot(p, '24-telephone-notifications');
+    await dialog.getByRole('button', { name: 'Désactiver sur cet appareil' }).click();
+    await expect(dialog.getByRole('button', { name: 'Activer sur cet appareil' })).toBeVisible();
+    await dialog.getByRole('button', { name: /Une action vous est confiée/ }).click();
+    await expect(p.getByRole('dialog').getByLabel('Action', { exact: true })).toHaveValue('Réparer le garde-corps');
+    await expect(p.locator('.bell-count')).toHaveCount(0);
+    // Message livré au service worker : il s'affiche, et le toucher ouvre la page sans fermer une fiche ouverte.
+    const cdp = await phone.context.newCDPSession(p);
+    const registered = new Promise<string>((done) => cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => { const r = e.registrations.find((x) => !x.isDeleted); if (r) done(r.registrationId); }));
+    await cdp.send('ServiceWorker.enable');
+    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(p.url()).origin, registrationId: await registered, data: JSON.stringify({ id: 'e2e', title: 'Essai reçu', body: 'Détail', url: '/echeances', unread: 1 }) });
+    const received = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.data.url]));
+    await expect.poll(received).toEqual([['Essai reçu', 'Détail', '/echeances']]);
+    const worker = phone.context.serviceWorkers()[0]!;
+    const touch = () => worker.evaluate(async () => {
+      const sw = globalThis as unknown as { registration: ServiceWorkerRegistration; clients: { matchAll(o: object): Promise<{ postMessage(m: unknown): void }[]> } };
+      for (const c of await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'open', url: '/echeances' });
+    });
+    await touch();
+    await p.waitForTimeout(300);
+    await expect(p.getByRole('dialog').getByLabel('Action', { exact: true })).toBeVisible();
+    await p.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+    await touch();
+    await expect(p).toHaveURL(/\/echeances$/);
+    // Ouverture à froid depuis une notification.
+    await p.goto('/?cloche=1');
+    await expect(dialog).toBeVisible();
+    await expect(p).toHaveURL(/\/$/);
     expect(phone.problems).toEqual([]);
     await phone.context.close();
   });

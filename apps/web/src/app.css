@@ -189,7 +189,14 @@ ol.rows .line .field { flex: 1 1 220px; }
 .sync-pill::after { content: ""; position: absolute; inset: -5px 0; }
 .sync-pill.warning { background: var(--warning-soft); color: var(--ink); }
 .sync-pill.danger { background: var(--danger-soft); color: var(--danger); }
-.content > .sync-pill { margin-bottom: calc(-1 * var(--space-2)); }
+.topbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: calc(-1 * var(--space-2)); }
+.topbar > .notice { order: 1; flex: 1 1 100%; }
+.bell { position: relative; border: 1px solid var(--border); background: var(--glass); }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--second); color: var(--on-second); font-size: 12px; font-weight: 700; }
+.bell-list { max-height: 50vh; overflow-y: auto; }
+.bell-list .line { width: 100%; text-align: left; }
+.dot.unread { background: var(--second); }
+.push { padding-top: var(--space-3); border-top: 1px solid var(--line); }
 
 .chart { width: 100%; min-width: 0; font-size: 13px; }
 .chart-late path, .chart .chart-late .recharts-rectangle { fill: var(--dot-danger); }

@@ -8,6 +8,7 @@ import { companies } from '../db/schema.ts';
 import { audit, inOrg, type OrgContext, type Services } from './context.ts';
 import { sha256 } from './crypto.ts';
 import { AppError, forbidden, notFound } from './errors.ts';
+import { actionNotices, type Notice, store, type Stored } from './notifications.ts';
 import { insertRow, selectRows, TABLES, updateRow } from './rows.ts';
 
 const isEditor = (c: OrgContext) => c.role === 'admin' || c.role === 'editor';
@@ -229,7 +230,7 @@ export async function mediaParent(tx: Tx, c: OrgContext, entityType: string, ent
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Applique une modification dans la transaction en cours. Jamais « dernier arrivé gagne ». */
-export async function applyMutation(tx: Tx, c: OrgContext, clientId: string | null, m: Omit<Mutation, 'id'>): Promise<Omit<MutationResult, 'id'>> {
+export async function applyMutation(tx: Tx, c: OrgContext, clientId: string | null, m: Omit<Mutation, 'id'>, notices?: Notice[]): Promise<Omit<MutationResult, 'id'>> {
   const spec = WRITABLE[m.entity];
   if (!spec.by(c.role)) throw forbidden();
   const table = TABLES[m.entity];
@@ -257,18 +258,25 @@ export async function applyMutation(tx: Tx, c: OrgContext, clientId: string | nu
   if (before) await tx.execute(sql`insert into row_revisions (organization_id, table_name, row_id, revision, changed_fields, user_id, client_id)
     values (${c.organizationId}, ${table}, ${m.rowId}::uuid, ${before.revision + 1}, ${sql`array(select jsonb_array_elements_text(${JSON.stringify(m.op === 'delete' ? ['deletedAt'] : Object.keys(changes))}::text::jsonb))`}, ${c.userId}, ${clientId}::uuid)`);
   await audit(tx, c, m.op === 'delete' ? 'delete' : before ? 'update' : 'create', table, m.rowId);
+  if (notices && m.entity === 'actions' && m.op === 'write') notices.push(...await actionNotices(tx, c, m.rowId, before as Action | null, { status: 'open', dueDate: null, ...before, ...changes } as Action));
   return result;
 }
 
-export async function push(s: Services, c: OrgContext, clientId: string, m: Mutation): Promise<MutationResult> {
+export async function push(s: Services, c: OrgContext, clientId: string, m: Mutation, stored: Stored[]): Promise<MutationResult> {
   try {
-    return await inOrg(s, c, async (tx) => {
+    const fresh: Stored[] = [];
+    const done = await inOrg(s, c, async (tx) => {
+      const notices: Notice[] = [];
       const [seen] = await tx.execute<{ result: MutationResult }>(sql`select result from sync_mutations where id = ${m.id}::uuid`);
       if (seen) return seen.result;
-      const result: MutationResult = { id: m.id, ...(await applyMutation(tx, c, clientId, m)) };
+      const result: MutationResult = { id: m.id, ...(await applyMutation(tx, c, clientId, m, notices)) };
+      fresh.push(...await store(tx, c.organizationId, notices));
       await tx.execute(sql`insert into sync_mutations (id, organization_id, user_id, result) values (${m.id}::uuid, ${c.organizationId}, ${c.userId}, ${JSON.stringify(result)}::text::jsonb)`);
       return result;
     });
+    // Seulement une fois l'enregistrement confirmé : pas de signal pour un changement annulé.
+    stored.push(...fresh);
+    return done;
   } catch (e) { return { id: m.id, status: 'rejected', code: refusal(e) }; }
 }
 /** Une erreur prévue devient un refus expliqué ; une panne reste une panne, et l'appareil réessaiera. */

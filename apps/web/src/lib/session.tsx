@@ -5,6 +5,7 @@ import { createContext, type FormEvent, type ReactNode, useCallback, useContext,
 import { useTranslation } from 'react-i18next';
 import { api, RequestError, setCodePrompt, setOrganization, setSignedOutHandler } from './api.ts';
 import { useAction } from './hooks.ts';
+import { forgetDevice } from './push.ts';
 import { applyTheme } from './theme.ts';
 
 type State = { status: 'loading' } | { status: 'signed-out' } | { status: 'error' } | { status: 'ready'; me: Me; company: Company | null };
@@ -42,6 +43,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const signOut = useCallback(async () => {
+    await forgetDevice().catch(() => {});
     await api('POST', '/auth/logout').catch(() => {});
     setOrganization(null); applyTheme(); setState({ status: 'signed-out' });
   }, []);

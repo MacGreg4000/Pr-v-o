@@ -4,6 +4,7 @@ import { type Tx, withContext } from '../db/client.ts';
 import { companies, organizationMembers, organizations, orgUnitMembers, orgUnits, sites, users } from '../db/schema.ts';
 import { contextFor, inOrg, type OrgContext, type Services, type Session } from './context.ts';
 import type { Mail } from './mailer.ts';
+import { deliver, forgetOld, frenchDay as day, type Notice, store } from './notifications.ts';
 import { selectRows } from './rows.ts';
 import { managedUsers, visibility, writesSite } from './sync.ts';
 
@@ -21,7 +22,6 @@ type Line = { key: string; text: string; detail: string; late: boolean };
 export type Digest = { recipient: string; to: string; name: string; member: boolean; sections: { title: string; path: string; lines: Line[] }[] };
 type Person = { userId: string; email: string; fullName: string; role: OrgContext['role']; scope: OrgContext['scope']; reminders: boolean };
 
-const day = (iso: string) => iso.split('-').reverse().join('/');
 const monday = (today: string) => addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
 const moment = (late: boolean, today: string) => (late ? `retard-${monday(today)}` : 'bientot');
 
@@ -39,7 +39,7 @@ export function chainOf(userId: string, units: { id: string; parentId: string | 
 }
 
 /** Ce que chacun doit savoir aujourd'hui, sans rien envoyer ni noter. */
-export async function digests(s: Services, organizationId: string, today: string, only?: string): Promise<Digest[]> {
+export async function digests(s: Services, organizationId: string, today: string, { only, everyone }: { only?: string; everyone?: boolean } = {}): Promise<Digest[]> {
   const base = await withContext(s.db, { organizationId }, async (tx) => {
     const [company] = await tx.select().from(companies).where(isNull(companies.deletedAt)).limit(1);
     const [organization] = await tx.select().from(organizations).where(eq(organizations.id, organizationId));
@@ -76,7 +76,7 @@ export async function digests(s: Services, organizationId: string, today: string
 
   const out: Digest[] = [];
   for (const p of people) {
-    if (only ? p.userId !== only : !p.reminders) continue;
+    if (only ? p.userId !== only : !everyone && !p.reminders) continue;
     const sections: Digest['sections'] = [{ title: 'Vos actions', path: '/actions?miennes', lines: due.filter((a) => a.assigneeUserId === p.userId).map((a) => line(a)) }];
     sections.push({ title: 'En retard dans vos équipes', path: '/actions', lines: raised.get(p.userId) ?? [] });
     if (p.role === 'admin' || p.role === 'editor') {
@@ -160,9 +160,31 @@ export async function remind(s: Services, organizationId: string, today: string,
   return { sent, failed };
 }
 
+/** Même contenu dans la clochette, une ligne par rubrique qui a du nouveau. Ne dépend pas des e-mails. */
+export async function notifyDay(s: Services, organizationId: string, today: string, log: (e: unknown, m: string) => void) {
+  const [done] = await withContext(s.db, { organizationId }, (tx) => tx.execute(sql`select 1 from reminders_sent where recipient = 'app' and key = ${`passage/${today}`}`));
+  if (done) return;
+  const list = await digests(s, organizationId, today, { everyone: true });
+  const stored = await withContext(s.db, { organizationId }, async (tx) => {
+    const claim = async (recipient: string, keys: string[]) => new Set((await tx.execute<{ key: string }>(sql`insert into reminders_sent (organization_id, recipient, key)
+      select ${organizationId}::uuid, ${recipient}, k from jsonb_array_elements_text(${JSON.stringify(keys)}::text::jsonb) k on conflict do nothing returning key`)).map((r) => r.key));
+    if (!(await claim('app', [`passage/${today}`])).size) return [];
+    await forgetOld(tx);
+    const notices: Notice[] = [];
+    for (const d of list.filter((x) => x.member)) for (const x of d.sections) {
+      const keys = await claim(`app/${d.recipient}`, x.lines.map((l) => l.key));
+      const fresh = x.lines.filter((l) => keys.has(l.key)), late = fresh.filter((l) => l.late).length;
+      if (!fresh.length) continue;
+      notices.push({ userId: d.recipient, title: x.title, path: x.path, detail: fresh.length === 1 ? `${late ? 'En retard : ' : ''}${fresh[0]!.text} · ${fresh[0]!.detail}` : `${fresh.length} points à suivre${late ? `, dont ${late} en retard` : ''}` });
+    }
+    return store(tx, organizationId, notices);
+  });
+  await deliver(s, organizationId, stored, log);
+}
+
 /** Essai demandé par un administrateur, envoyé à lui seul. Rien n'est noté : le vrai passage aura lieu normalement. */
 export async function sendTest(s: Services, c: OrgContext) {
-  const [d] = await digests(s, c.organizationId, isoDay(new Date()), c.userId);
+  const [d] = await digests(s, c.organizationId, isoDay(new Date()), { only: c.userId });
   const company = await inOrg(s, c, async (tx) => (await tx.select({ name: companies.name, brandColor: companies.brandColor }).from(companies).where(eq(companies.id, c.companyId)))[0]!);
   const { email, fullName } = c.session.user;
   await s.mailer.send(d ? reminderMail(d, company, s.config.origin) : { to: email, subject: 'Prévention : essai réussi', text: `Bonjour ${fullName},\n\nLes e-mails partent bien. Vous n'avez rien à suivre pour le moment.\n\n${s.config.origin}` });
@@ -170,11 +192,18 @@ export async function sendTest(s: Services, c: OrgContext) {
 
 /** Du lundi au vendredi, à partir de l'heure choisie. Après un échec, nouvel essai une heure plus tard. */
 export async function remindDue(s: Services, now: Date, retry: Map<string, number>, log: (e: unknown, m: string) => void) {
-  if (!s.mailer.enabled || now.getHours() < (s.config.reminderHour ?? 7) || now.getDay() === 0 || now.getDay() === 6) return;
+  if (now.getHours() < (s.config.reminderHour ?? 7) || now.getDay() === 0 || now.getDay() === 6) return;
+  const wait = (key: string) => (retry.get(key) ?? 0) > now.getTime();
+  const later = (key: string) => retry.set(key, now.getTime() + 3_600_000);
+  for (const { id } of await s.db.execute<{ id: string }>(sql`select id from active_organizations() as id`)) {
+    const key = `app/${id}`;
+    if (!wait(key)) await notifyDay(s, id, isoDay(now), log).catch((e) => { later(key); log(e, 'Notifications du jour interrompues'); });
+  }
+  if (!s.mailer.enabled) return;
   for (const { id } of await s.db.execute<{ id: string }>(sql`select id from organizations_to_remind() as id`)) {
-    if ((retry.get(id) ?? 0) > now.getTime()) continue;
+    if (wait(id)) continue;
     const { failed } = await remind(s, id, isoDay(now), log);
-    if (failed) retry.set(id, now.getTime() + 3_600_000); else retry.delete(id);
+    if (failed) later(id); else retry.delete(id);
   }
 }
 export function startReminders(s: Services, log: (e: unknown, m: string) => void) {

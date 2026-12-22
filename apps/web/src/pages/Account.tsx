@@ -2,6 +2,7 @@ import type { Device } from '@preveo/shared';
 import { Badge, Button, Checkbox, Dialog, Notice, PageHead, Panel, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PushSettings } from '../lib/Bell.tsx';
 import { api } from '../lib/api.ts';
 import { dateTime } from '../lib/format.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
@@ -49,6 +50,7 @@ export function Account() {
         {password.error && <Notice tone="danger">{password.error}</Notice>}
         <div><Button variant="primary" type="submit" busy={password.busy} disabled={next.length < 12}>{t('common.save')}</Button></div>
       </form></Panel>
+      <Panel title={t('bell.title')} sub={t('bell.sub')}><PushSettings /></Panel>
       <Panel title={t('reminders.title')} sub={t('reminders.mineSub')}>
         <Checkbox label={t('reminders.mine')} checked={me.reminders} onChange={(on) => void reminders.run(async () => { await api('PUT', '/me/reminders', { reminders: on }); await refresh(); })} />
         {reminders.error && <Notice tone="danger">{reminders.error}</Notice>}

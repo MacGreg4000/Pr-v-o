@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.ts';
 import { importRoutes } from './routes/import.ts';
 import { companyRoutes } from './routes/company.ts';
 import { memberRoutes } from './routes/members.ts';
+import { notificationRoutes } from './routes/notifications.ts';
 import { syncRoutes } from './routes/sync.ts';
 
 /** Appelées par une IA, sans cookie : protégées par jeton, PKCE ou rien à protéger. */
@@ -53,5 +54,6 @@ export async function buildApp(s: Services, options: { logger?: boolean } = {}) 
   syncRoutes(app, s);
   aiRoutes(app, s);
   importRoutes(app, s);
+  notificationRoutes(app, s);
   return app;
 }

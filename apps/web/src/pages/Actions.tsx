@@ -1,6 +1,6 @@
 import { type Action, ACTION_STATUSES, type CodeBook, MEASURE_TYPES, needsProof, PRIORITIES, urgency } from '@preveo/shared';
 import { Badge, Button, Dialog, Empty, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useRows, useWrite } from '../data/store.tsx';
@@ -20,7 +20,7 @@ export const tone = (a: Action) => (!isOpen(a) ? 'success' : ({ late: 'danger', 
 export default function Actions() {
   const { t } = useTranslation();
   const { me } = useReady();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const rows = useRows('actions');
   const { teams } = usePeople();
   const site = useSites();
@@ -30,6 +30,12 @@ export default function Actions() {
   const [book, setBook] = useState<CodeBook | ''>('');
   const [siteId, setSiteId] = useState(params.get('site') ?? '');
   const [edited, setEdited] = useState<Action | 'new' | null>(params.has('nouveau') && editor ? 'new' : null);
+  // Ouverte depuis une notification. Une action toute neuve arrive avec la synchro : l'adresse attend jusque-là.
+  const wanted = params.get('fiche');
+  useEffect(() => {
+    const row = wanted && rows?.find((a) => a.id === wanted);
+    if (row) { setEdited(row); setParams((p) => { p.delete('fiche'); return p; }, { replace: true }); }
+  }, [wanted, rows, setParams]);
   const lateOnly = params.has('retard');
   const team = useMemo(() => new Set([me.user.id, ...(teams?.people ?? []).map((p) => p.userId)]), [me.user.id, teams]);
   const list = useMemo(() => sortActions((rows ?? []).filter((a) =>

@@ -64,6 +64,13 @@
       "when": 1797811203005,
       "tag": "0009_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797811204005,
+      "tag": "0010_notifications",
+      "breakpoints": true
     }
   ]
 }

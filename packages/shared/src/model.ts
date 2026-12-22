@@ -128,6 +128,9 @@ export type Me = {
 export type BackupStatus = { state: 'ok' | 'none' | 'failed' | 'late'; at: string | null };
 /** ready : un serveur d'e-mail est réglé ; lastRun : dernier passage réussi. */
 export type ReminderStatus = { ready: boolean; lastRun: string | null };
+export type Notification = { id: string; title: string; detail: string; path: string; createdAt: string; readAt: string | null };
+/** pushKey : clé publique du serveur ; null si cet appareil ne peut pas recevoir de notifications. */
+export type NotificationList = { unread: number; items: Notification[]; pushKey: string | null };
 export type Company = {
   id: string; name: string; legalForm: string | null; bceNumber: string | null; street: string | null;
   postalCode: string | null; city: string | null; phone: string | null; email: string | null; website: string | null;

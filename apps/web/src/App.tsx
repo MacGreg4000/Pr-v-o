@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { navigation } from './config/navigation.ts';
 import { DataProvider } from './data/store.tsx';
+import { Bell, NotificationsProvider } from './lib/Bell.tsx';
 import { Cover } from './lib/Cover.tsx';
 import { LogoutButton } from './lib/LogoutButton.tsx';
 import { SyncBar } from './lib/SyncBar.tsx';
@@ -48,7 +49,7 @@ export function App() {
   if (state.status === 'error') return <div className="center stack"><p>{t('errors.network')}</p><Button variant="primary" onClick={() => void refresh()}>{t('common.retry')}</Button></div>;
   if (state.status === 'signed-out') return <Login />;
   if (state.me.mfaSetupRequired) return <Cover><MfaSetup onDone={refresh} mandatory /></Cover>;
-  return <DataProvider key={`${state.me.user.id}-${state.me.organizationId}`}><Shell update={update} /></DataProvider>;
+  return <DataProvider key={`${state.me.user.id}-${state.me.organizationId}`}><NotificationsProvider><Shell update={update} /></NotificationsProvider></DataProvider>;
 }
 
 function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
@@ -73,7 +74,7 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
       </aside>
       <main className="content">
         {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
-        <SyncBar />
+        <div className="topbar"><SyncBar /><Bell /></div>
         {update.ready && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={update.apply}>{t('update.reload')}</Button></div>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>
