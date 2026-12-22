@@ -1,4 +1,5 @@
 import type { Company, Me } from '@preveo/shared';
+import { brand, secondOf } from '@preveo/ui-tokens';
 import { Button, Dialog, Notice, TextField } from '@preveo/ui';
 import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +32,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setOrganization(me.organizationId);
       logoOrganization = me.organizationId;
       const company = me.mfaSetupRequired ? null : await api<Company>('GET', '/company');
-      applyTheme(company?.brandColor ? { color: company.brandColor } : {});
+      const color = company?.brandColor ?? brand.color;
+      applyTheme({ color, second: company?.secondColor ?? secondOf(color) });
       setState({ status: 'ready', me, company });
     } catch (e) {
       const code = e instanceof RequestError ? e.code : '';

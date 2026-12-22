@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isReadableBrandColor } from './rules.ts';
+import { isReadableBrandColor, isVisibleSecondColor } from './rules.ts';
 
 // Sans génération de code à la volée : la politique de sécurité de la webapp l'interdit.
 z.config({ jitless: true });
@@ -59,6 +59,7 @@ export const companySchema = z.object({
   email: optionalEmail,
   website: z.url({ protocol: /^https$/ }).max(200).or(z.literal('')).nullable().transform((v) => v || null),
   brandColor: z.string().toLowerCase().refine(isReadableBrandColor).nullable(),
+  secondColor: z.string().toLowerCase().refine(isVisibleSecondColor).nullable(),
   documentFooter: optional(300),
   escalateAfterDays: z.number().int().min(1).max(90).nullable(),
   sector: optional(120),
@@ -121,7 +122,7 @@ export type Me = {
 export type Company = {
   id: string; name: string; legalForm: string | null; bceNumber: string | null; street: string | null;
   postalCode: string | null; city: string | null; phone: string | null; email: string | null; website: string | null;
-  brandColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; logoMediaId: string | null;
+  brandColor: string | null; secondColor: string | null; documentFooter: string | null; escalateAfterDays: number | null; logoMediaId: string | null;
   sector: string | null; employeeCount: number | null; groupCode: (typeof GROUP_CODES)[number] | null;
   consultationBody: (typeof CONSULTATION_BODIES)[number] | null; seppName: string | null;
   seppTariffGroup: number | null; seppContractDate: string | null; fiscalYearStartMonth: number;

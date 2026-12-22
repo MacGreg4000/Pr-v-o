@@ -165,6 +165,7 @@ CREATE TABLE companies (
   website                 TEXT CHECK (website ~ '^https://'),
   logo_media_id           UUID,          -- clé étrangère ajoutée après media_files
   brand_color             TEXT CHECK (brand_color ~ '^#[0-9a-f]{6}$'),  -- NULL = thème de l'app
+  second_color            TEXT CHECK (second_color ~ '^#[0-9a-f]{6}$'),  -- NULL = choisie par l'app selon brand_color (migration 0008)
   document_footer         TEXT CHECK (length(document_footer) <= 300),
   escalate_after_days     SMALLINT CHECK (escalate_after_days BETWEEN 1 AND 90),  -- NULL = pas de remontée
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),

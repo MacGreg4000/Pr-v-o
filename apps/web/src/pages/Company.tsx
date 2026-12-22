@@ -1,6 +1,6 @@
-import { type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, LOGO_MAX_BYTES } from '@preveo/shared';
+import { type Company as CompanyData, type CompanyInput, CONSULTATION_BODIES, GROUP_CODES, isReadableBrandColor, isVisibleSecondColor, LOGO_MAX_BYTES } from '@preveo/shared';
 import { Button, Notice, PageHead, Panel, SelectField, TextField } from '@preveo/ui';
-import { brand } from '@preveo/ui-tokens';
+import { brand, secondOf } from '@preveo/ui-tokens';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, RequestError } from '../lib/api.ts';
@@ -22,13 +22,24 @@ export default function Company() {
   const text = (key: TextKey, label: string, extra: object = {}) => <TextField label={label} value={v[key] ?? ''} onChange={(x) => setV({ ...v, [key]: x })} {...extra} />;
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const { id: _i, logoMediaId: _l, brandColor: _b, ...rest } = v;
+    const { id: _i, logoMediaId: _l, brandColor: _b, secondColor: _s, ...rest } = v;
     if (await form.run(async () => { await api('PATCH', '/company', rest satisfies CompanyInput); await refresh(); })) notify(t('common.saved'));
   };
-  const color = (brandColor: string | null) => {
-    if (brandColor && !isReadableBrandColor(brandColor)) return look.setError(t('company.tooLight'));
-    void look.run(async () => { await api('PATCH', '/company', { brandColor }); await refresh(); });
+  const color = (key: 'brandColor' | 'secondColor', value: string | null) => {
+    if (value && !(key === 'brandColor' ? isReadableBrandColor : isVisibleSecondColor)(value)) return look.setError(t(key === 'brandColor' ? 'company.tooLight' : 'company.invisible'));
+    void look.run(async () => { await api('PATCH', '/company', { [key]: value }); await refresh(); });
   };
+  const main = company.brandColor ?? brand.color;
+  const palette = (key: 'brandColor' | 'secondColor', label: string, sub: string, presets: typeof brand.presets, current: string) => (
+    <div className="stack" role="group" aria-label={label}>
+      <div><strong>{label}</strong><p className="note">{sub}</p></div>
+      <div className="row">
+        {presets.map((p) => <button key={p.key} type="button" className="swatch" style={{ '--swatch': p.color } as React.CSSProperties} aria-label={t(`company.colors.${p.key as 'blue'}`)} aria-pressed={current === p.color} onClick={() => color(key, p.color)} />)}
+        <label className="row muted">{t('company.custom')}<input key={current} type="color" className="color-input" defaultValue={current} onBlur={(e) => { if (e.target.value !== current) color(key, e.target.value); }} /></label>
+        {company[key] && <Button variant="link" onClick={() => color(key, null)}>{t(key === 'brandColor' ? 'company.defaultColor' : 'company.autoColor')}</Button>}
+      </div>
+    </div>
+  );
   const upload = (f?: File) => { if (f) void look.run(async () => { if (f.size > LOGO_MAX_BYTES) throw new RequestError('too_large'); await api('PUT', '/company/logo', f); await refresh(); }); };
 
   return (
@@ -44,11 +55,8 @@ export default function Company() {
             <p className="note">{t('company.logoSub')}</p>
           </div>
         </div>
-        <div className="row">
-          {brand.presets.map((p) => <button key={p.key} type="button" className="swatch" style={{ '--swatch': p.color } as React.CSSProperties} aria-label={t(`company.colors.${p.key as 'blue'}`)} aria-pressed={(company.brandColor ?? brand.color) === p.color} onClick={() => color(p.color)} />)}
-          <label className="row muted">{t('company.custom')}<input key={company.brandColor} type="color" className="color-input" defaultValue={company.brandColor ?? brand.color} onBlur={(e) => { if (e.target.value !== (company.brandColor ?? brand.color)) color(e.target.value); }} /></label>
-          {company.brandColor && <Button variant="link" onClick={() => color(null)}>{t('company.defaultColor')}</Button>}
-        </div>
+        {palette('brandColor', t('company.mainColor'), t('company.mainColorSub'), brand.presets, main)}
+        {palette('secondColor', t('company.secondColor'), t('company.secondColorSub'), brand.secondPresets, company.secondColor ?? secondOf(main))}
         {look.error && <Notice tone="danger">{look.error}</Notice>}
       </Panel>
       <form className="stack" onSubmit={save}>

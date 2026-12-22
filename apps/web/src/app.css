@@ -34,8 +34,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .bubble-body { position: absolute; left: 0; top: 0; display: flex; align-items: center; height: 44px; width: max-content; padding: 0 11px; border: 1px solid transparent; border-radius: var(--radius-m); white-space: nowrap; font-size: 14px; font-weight: 600; }
 .bubble-name { max-width: 0; overflow: hidden; opacity: 0; }
 .account .bubble-body { padding: 0 2px; }
-.bubble.active { color: var(--on-brand); }
-.bubble.active .bubble-body { background: var(--gradient-text); box-shadow: var(--shadow-accent); }
+.bubble.active { color: var(--on-second); }
+.bubble.active .bubble-body { background: var(--second); box-shadow: var(--shadow-second); }
 .account.active .bubble-body { background: var(--tint-2); color: var(--ink); box-shadow: none; }
 .bubble:focus-visible { z-index: 5; }
 .bubble:focus-visible .bubble-body { box-shadow: 0 0 0 3px var(--ring); }
@@ -60,6 +60,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .quick a { display: grid; justify-items: center; gap: 9px; color: var(--muted); text-decoration: none; text-align: center; font-size: 14px; font-weight: 500; line-height: 1.25; }
 .quick a span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-pill); color: var(--accent); background: var(--tint-2); }
 .quick a:first-child span, .quick a:hover span { color: var(--on-brand); background: var(--gradient); box-shadow: var(--shadow-accent); }
+.quick a:first-child span { color: var(--on-second); background: var(--second); box-shadow: var(--shadow-second); }
 .quick a:hover { color: var(--ink); }
 .halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--space-3); }
 .see-all { font-size: 13px; font-weight: 600; text-decoration: none; }
@@ -73,7 +74,7 @@ a.line:hover { background: var(--tint-2); }
 .line .tile { width: 36px; height: 36px; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .progress { height: 7px; border-radius: var(--radius-pill); background: var(--tint-2); overflow: hidden; }
-.progress span { display: block; height: 100%; border-radius: inherit; background: var(--gradient); }
+.progress span { display: block; height: 100%; border-radius: inherit; background: var(--second); }
 
 .people { display: grid; gap: 10px; }
 .person { display: flex; gap: 12px; align-items: center; min-width: 0; }

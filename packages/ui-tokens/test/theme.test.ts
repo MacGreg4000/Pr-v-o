@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { brand, hueOf, themeVariables } from '../src/index.ts';
+import { brand, hueOf, inkOn, secondOf, themeVariables } from '../src/index.ts';
 
 const channel = (h: string, i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const lum = (h: string) => 0.2126 * channel(h, 1) + 0.7152 * channel(h, 3) + 0.0722 * channel(h, 5);
@@ -18,4 +18,17 @@ test('le dégradé part vers une teinte vive, jamais vers le kaki', () => {
   expect(hueOf('#1f6bff')).toBeCloseTo(261, -1);
   expect(themeVariables({ ...brand, color: '#1f6bff' })['--gradient']).toContain('calc(h + -38)');
   expect(themeVariables({ ...brand, color: '#15803d' })['--gradient']).toContain('calc(h + 38)');
+});
+test('sans choix, la couleur secondaire reste distincte de la principale', () => {
+  for (const c of [brand.color, ...brand.presets.map((p) => p.color)]) {
+    const gap = Math.abs(hueOf(c) - hueOf(secondOf(c)));
+    expect(Math.min(gap, 360 - gap), c).toBeGreaterThan(40);
+  }
+});
+test('le texte posé sur la couleur secondaire reste lisible, quelle que soit la couleur choisie', () => {
+  for (const c of [...brand.secondPresets.map((p) => p.color), '#808080', '#757575', '#ff0000', '#00ff00', '#0000ff', '#c2410c']) {
+    const [a, b] = [lum(c) + 0.05, lum(inkOn(c)) + 0.05];
+    expect(Math.max(a, b) / Math.min(a, b), c).toBeGreaterThanOrEqual(4.5);
+    expect(themeVariables({ ...brand, second: c })['--on-second']).toBe(inkOn(c));
+  }
 });

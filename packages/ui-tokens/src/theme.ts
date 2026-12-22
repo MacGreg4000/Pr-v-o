@@ -9,8 +9,20 @@ export function hueOf(hex: string) {
   return (Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s) * 180 / Math.PI + 360) % 360;
 }
 
+/** Couleur secondaire tant que l'entreprise n'en a pas choisi : l'orange, ou le turquoise si sa couleur est déjà chaude. */
+export function secondOf(color: string, b: Pick<Brand, 'second' | 'secondCool'> = brand) {
+  const hue = hueOf(color);
+  return hue < 115 || hue > 335 ? b.secondCool : b.second;
+}
+
+/** Noir ou blanc : le plus lisible des deux sur cette couleur, toujours à 4,5 au moins. */
+export function inkOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000000' : '#ffffff';
+}
+
 /** Couleurs par usage, toutes calculées à partir de la couleur dominante. Les écrans n'utilisent que ces noms, jamais une couleur directe. */
-export function themeVariables(b: Pick<Brand, 'color' | 'gradientShift' | 'font' | 'radius' | 'density'> = brand): Record<string, string> {
+export function themeVariables(b: Pick<Brand, 'color' | 'second' | 'gradientShift' | 'font' | 'radius' | 'density'> = brand): Record<string, string> {
   const px = (n: number, factor: number) => `${Math.round(n * factor * 10) / 10}px`;
   /** Même teinte que la marque, autre clarté. `chroma` est un maximum : une marque grise donne un thème gris. */
   const tone = (light: number, chroma: number, alpha = 1, shift = 0) => `oklch(from ${b.color} ${light} min(c, ${chroma}) calc(h + ${shift}) / ${alpha})`;
@@ -19,6 +31,8 @@ export function themeVariables(b: Pick<Brand, 'color' | 'gradientShift' | 'font'
   const hue = hueOf(b.color);
   const turn = hue > 215 && hue < 325 ? -b.gradientShift : b.gradientShift;
   const second = `oklch(from ${b.color} max(l, .74) min(c, .15) calc(h + ${turn}))`;
+  // Le dégradé s'éloigne toujours du texte qu'il porte : plus clair sous le noir, plus foncé sous le blanc.
+  const extra = b.second, onExtra = inkOn(extra), end = onExtra === '#000000' ? 'calc(l + .08)' : 'calc(l - .08)', warm = hueOf(extra) < 70 ? 14 : 0;
   const glow = (at: string, color: string) => `radial-gradient(${at}, ${color} 0, transparent 70%)`;
   return {
     '--brand': b.color,
@@ -26,6 +40,7 @@ export function themeVariables(b: Pick<Brand, 'color' | 'gradientShift' | 'font'
     // Sous un texte blanc, le dégradé s'arrête avant sa partie claire pour rester lisible.
     '--gradient-text': `linear-gradient(140deg, ${b.color} 60%, ${second} 250%)`,
     '--on-brand': '#fff',
+    '--second': `linear-gradient(140deg, ${extra}, oklch(from ${extra} ${end} c calc(h + ${warm})))`, '--on-second': onExtra, '--shadow-second': `0 8px 20px oklch(from ${extra} l c h / .34)`,
     '--bg': both(tone(0.98, 0.012), tone(0.17, 0.05)),
     '--page': [
       glow('60% 55% at 7% 2%', both(tone(0.9, 0.06, 1, turn / 2), accent(0.4))), glow('55% 60% at 97% 14%', both(tone(0.88, 0.055, 1, -turn / 3), tone(0.75, 0.14, 0.18, turn))),

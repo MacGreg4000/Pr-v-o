@@ -22,7 +22,7 @@ Arrêter sans rien perdre : `docker compose stop`. **`docker compose down -v` ef
 
 ## Changer le design
 
-Tout part de `packages/ui-tokens/src/brand.ts` : nom, couleur dominante, écart de teinte du dégradé, arrondis, densité, police. Chaque entreprise peut choisir sa propre couleur dominante dans Entreprise → Apparence : dégradés, fonds, textes et ombres en sont calculés. Les composants sont dans `packages/ui`. Aucun écran ne contient de couleur ni de police : `pnpm lint` le refuse.
+Tout part de `packages/ui-tokens/src/brand.ts` : nom, couleur dominante, deuxième couleur, écart de teinte du dégradé, arrondis, densité, police. Chaque entreprise peut choisir sa propre couleur dominante dans Entreprise → Apparence : dégradés, fonds, textes et ombres en sont calculés. Les composants sont dans `packages/ui`. Aucun écran ne contient de couleur ni de police : `pnpm lint` le refuse.
 
 Voir tous les composants d'un coup : `pnpm --filter @preveo/web dev`, puis http://localhost:5173/design.
 

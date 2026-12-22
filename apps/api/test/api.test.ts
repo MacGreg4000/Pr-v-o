@@ -317,9 +317,11 @@ describe('entreprise', () => {
   test('coordonnées, BCE et couleur contrôlés', async () => {
     expect((await admin.call('PATCH', '/api/company', { bceNumber: '0123.456.700' })).code).toBe('invalid_bce');
     expect((await admin.call('PATCH', '/api/company', { brandColor: '#ffe08a' })).code).toBe('invalid_input');
+    expect((await admin.call('PATCH', '/api/company', { secondColor: '#ffffff' })).code).toBe('invalid_input');
+    expect((await admin.call('PATCH', '/api/company', { secondColor: '#FACC15' })).status).toBe(200);
     expect((await admin.get('/api/company')).body.consultationBody).toBeNull();
     expect((await admin.call('PATCH', '/api/company', { bceNumber: '0000000000', brandColor: '#1C6B45', website: 'https://exemple.test', phone: '', consultationBody: 'cppt' })).status).toBe(200);
-    expect((await admin.get('/api/company')).body).toMatchObject({ bceNumber: '0000.000.000', brandColor: '#1c6b45', phone: null, consultationBody: 'cppt' });
+    expect((await admin.get('/api/company')).body).toMatchObject({ bceNumber: '0000.000.000', brandColor: '#1c6b45', secondColor: '#facc15', phone: null, consultationBody: 'cppt' });
   });
 
   test('logo : réécrit en PNG, faux fichier refusé, invisible ailleurs', async () => {

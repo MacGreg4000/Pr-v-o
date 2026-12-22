@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { companySchema, contrastWithWhite, isReadableBrandColor, normalizeBce, resolveLegalRef, SPF_CODE_HOME, LEGAL_TEXTS, CODE_TITLES } from '../src/index.ts';
+import { companySchema, contrastWithWhite, isReadableBrandColor, isVisibleSecondColor, normalizeBce, resolveLegalRef, SPF_CODE_HOME, LEGAL_TEXTS, CODE_TITLES } from '../src/index.ts';
 
 test('BCE : clé modulo 97', () => {
   const key = String(97 - (1234567 % 97)).padStart(2, '0');
@@ -15,6 +15,8 @@ test('couleur : refusée si le texte blanc devient illisible', () => {
   expect(isReadableBrandColor('#0a5db8')).toBe(true);
   expect(isReadableBrandColor('#ffe08a')).toBe(false);
   expect(isReadableBrandColor('red')).toBe(false);
+  for (const c of ['#ff8a1f', '#facc15', '#475569']) expect(isVisibleSecondColor(c), c).toBe(true);
+  for (const c of ['#ffffff', '#fffbe6', '#000000', 'red']) expect(isVisibleSecondColor(c), c).toBe(false);
 });
 
 test('entreprise : champs vides à null, site web en https seulement', () => {

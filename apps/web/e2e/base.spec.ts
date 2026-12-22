@@ -65,8 +65,24 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByTestId('logo').setInputFiles('public/icon-512.png');
     await expect(page.locator('.logo-box img')).toBeVisible();
     expect(await page.locator('.brand img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Vert' }).click();
-    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe('#15803d');
+    const palette = (name: string) => page.getByRole('group', { name, exact: true });
+    const css = (name: string) => page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
+    await palette('Couleur principale').getByRole('button', { name: 'Vert' }).click();
+    await expect.poll(() => css('--brand')).toBe('#15803d');
+    await palette('Couleur secondaire').getByRole('button', { name: 'Violet' }).click();
+    await expect.poll(() => css('--second')).toContain('#6d3fe0');
+    expect(await css('--on-second')).toBe('#ffffff');
+    await palette('Couleur secondaire').getByLabel('Autre couleur').fill('#ffffff');
+    await palette('Couleur secondaire').getByLabel('Autre couleur').blur();
+    await expect(page.getByRole('alert')).toContainText('trop proche du blanc');
+    await palette('Couleur secondaire').getByRole('button', { name: 'Jaune' }).click();
+    await expect.poll(() => css('--second')).toContain('#facc15');
+    await page.reload();
+    await expect.poll(() => css('--second')).toContain('#facc15');
+    await expect(palette('Couleur secondaire').getByRole('button', { name: 'Jaune' })).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, '04-couleurs');
+    await palette('Couleur secondaire').getByRole('button', { name: 'Choix automatique' }).click();
+    await expect.poll(() => css('--second')).toContain('#ff8a1f');
     await page.getByLabel('Numéro BCE').fill('0123456700');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('alert')).toContainText('Numéro BCE incorrect');
@@ -212,7 +228,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     for (const [name, color] of [['Orange', '#c2410c'], ['Violet', '#6d3fe0'], ['Graphite', '#475569'], ['Bleu', '#1f6bff']] as const) {
       await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
-      await page.getByRole('button', { name, exact: true }).click();
+      await page.getByRole('group', { name: 'Couleur principale' }).getByRole('button', { name, exact: true }).click();
       await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe(color);
       await page.getByRole('link', { name: 'Accueil', exact: true }).click();
       await expect(page.getByText('étapes terminées').or(page.getByText('Vos sites')).first()).toBeVisible();

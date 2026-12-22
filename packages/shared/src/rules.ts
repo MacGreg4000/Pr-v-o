@@ -22,3 +22,7 @@ export const contrastWithWhite = (hex: string): number => 1.05 / (luminance(hex)
 /** Une couleur d'entreprise porte du texte blanc : il doit rester lisible. */
 export const isReadableBrandColor = (hex: string): boolean =>
   /^#[0-9a-f]{6}$/i.test(hex) && contrastWithWhite(hex) >= 4.5;
+
+/** La couleur secondaire porte un texte noir ou blanc selon sa clarté : seuls les presque blancs et presque noirs, invisibles sur le fond, sont refusés. */
+export const isVisibleSecondColor = (hex: string): boolean =>
+  /^#[0-9a-f]{6}$/i.test(hex) && contrastWithWhite(hex) >= 1.3 && luminance(hex) >= 0.02;

@@ -82,6 +82,7 @@ export const companies = pgTable('companies', {
   website: text('website'),
   logoMediaId: uuid('logo_media_id'),
   brandColor: text('brand_color'),
+  secondColor: text('second_color'),
   documentFooter: text('document_footer'),
   escalateAfterDays: integer('escalate_after_days'),
   ...life,
