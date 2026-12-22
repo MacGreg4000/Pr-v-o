@@ -42,6 +42,15 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
     return row;
   }
 
+  /**
+   * Le lien d'invitation ouvre le compte. Sans serveur d'e-mail il est montré à l'administrateur :
+   * jamais pour une personne déjà invitée par une autre entreprise, dont il ouvrirait aussi les données.
+   */
+  async function inviteLink(tx: Tx, c: OrgContext, userId: string) {
+    if (!s.mailer.enabled && (await membershipsOf(s.db, userId)).some((m) => m.id !== c.organizationId)) return null;
+    return createAuthLink(s, tx, userId, 'invitation');
+  }
+
   async function sendInvite(c: OrgContext, to: string, link: string | null) {
     await s.mailer.send({
       to, subject: `Invitation : ${c.organizationName}`,
@@ -79,7 +88,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
       else await tx.insert(organizationMembers).values({ organizationId: c.organizationId, userId: user.id, role: access.role, scope: access.scope });
       await replaceGrants(tx, c, user.id, access);
       await audit(tx, c, 'create', 'member', user.id);
-      return { userId: user.id, link: user.passwordHash === NO_PASSWORD ? await createAuthLink(s, tx, user.id, 'invitation') : null };
+      return { userId: user.id, link: user.passwordHash === NO_PASSWORD ? await inviteLink(tx, c, user.id) : null };
     });
     if (!s.mailer.enabled) return result;
     await sendInvite(c, email, result.link).catch((e) => { req.log.error(e); throw new AppError(502, 'mail_failed'); });
@@ -93,7 +102,7 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
     const { link, email } = await inOrg(s, c, async (tx) => {
       const { user } = await findMember(tx, c, id);
       if (user.passwordHash !== NO_PASSWORD) throw new AppError(409, 'already_active');
-      return { email: user.email, link: await createAuthLink(s, tx, id, 'invitation') };
+      return { email: user.email, link: await inviteLink(tx, c, id) };
     });
     if (!s.mailer.enabled) return { userId: id, link };
     await sendInvite(c, email, link).catch((e) => { req.log.error(e); throw new AppError(502, 'mail_failed'); });

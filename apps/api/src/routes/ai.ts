@@ -6,7 +6,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { companies, sites, users } from '../db/schema.ts';
-import { audit, contextFor, inOrg, membershipsOf, type OrgContext, requireOrg, type Services } from '../lib/context.ts';
+import { audit, codeMandatoryFor, contextFor, inOrg, membershipsOf, type OrgContext, requireOrg, type Services } from '../lib/context.ts';
 import { sha256 } from '../lib/crypto.ts';
 import { AppError, forbidden, notFound } from '../lib/errors.ts';
 import { insertRow, selectRows } from '../lib/rows.ts';
@@ -53,7 +53,7 @@ export function aiRoutes(app: FastifyInstance, s: Services) {
     const client = await clientOf(q.client_id);
     if (!client || !client.redirect_uris.includes(q.redirect_uri)) throw new AppError(400, 'invalid_client');
     const [company] = await inOrg(s, c, (tx) => tx.select({ aiEnabled: companies.aiEnabled }).from(companies).where(eq(companies.id, c.companyId)));
-    return { clientName: client.name, organizationName: c.organizationName, enabled: company!.aiEnabled, canPropose: isEditor(c) };
+    return { clientName: client.name, returnsTo: new URL(q.redirect_uri).host, organizationName: c.organizationName, enabled: company!.aiEnabled, canPropose: isEditor(c) };
   });
 
   app.post('/api/oauth/authorize', async (req, reply) => {
@@ -119,7 +119,8 @@ export function aiRoutes(app: FastifyInstance, s: Services) {
     if (!row) throw deny();
     const [user] = await s.db.select().from(users).where(and(eq(users.id, row.user_id), eq(users.isActive, true), isNull(users.deletedAt)));
     const member = (await membershipsOf(s.db, row.user_id)).find((m) => m.id === row.organization_id);
-    if (!user || !member) throw deny();
+    // Même règle qu'à l'écran : sans le code exigé par son rôle, la personne n'a pas accès, son IA non plus.
+    if (!user || !member || (codeMandatoryFor(s, member) && !user.totpEnabledAt)) throw deny();
     const c = await contextFor(s, { id: row.id, mfaAt: null, shared: false, user }, member);
     const [company] = await inOrg(s, c, (tx) => tx.select({ aiEnabled: companies.aiEnabled, names: companies.aiShareNames }).from(companies).where(eq(companies.id, c.companyId)));
     if (!company?.aiEnabled) throw new AppError(403, 'ai_disabled');
@@ -169,10 +170,16 @@ export function aiRoutes(app: FastifyInstance, s: Services) {
     return { ok: true };
   });
 
+  /** Une personne limitée à des sites ne voit et ne décide que pour ceux où elle peut écrire, plus ses propres propositions. */
+  const mine = (c: OrgContext) => {
+    if (c.scope === 'all') return sql`true`;
+    const ids = [...c.grants].filter(([, p]) => p === 'write').map(([id]) => sql`${id}::uuid`);
+    return sql`(p.site_id in (${ids.length ? sql.join(ids, sql`, `) : sql`null`}) or (p.site_id is null and p.user_id = ${c.userId}))`;
+  };
   /* ---- Propositions : rien n'est créé sans la décision d'une personne ---- */
   app.get('/api/proposals', async (req, reply) => {
     const c = await requireOrg(s, req, reply, (r) => r === 'admin' || r === 'editor');
-    const rows = await inOrg(s, c, (tx) => tx.execute<{ id: string; kind: string; payload: Record<string, unknown>; source: string | null; created_at: string; user: string }>(sql`select p.id, p.kind, p.payload, p.source, p.created_at, u.full_name as user from proposals p join users u on u.id = p.user_id where p.company_id = ${c.companyId} and p.status = 'to_sort' order by p.created_at desc limit 200`));
+    const rows = await inOrg(s, c, (tx) => tx.execute<{ id: string; kind: string; payload: Record<string, unknown>; source: string | null; created_at: string; user: string }>(sql`select p.id, p.kind, p.payload, p.source, p.created_at, u.full_name as user from proposals p join users u on u.id = p.user_id where p.company_id = ${c.companyId} and p.status = 'to_sort' and ${mine(c)} order by p.created_at desc limit 200`));
     return rows.map((r) => ({ id: r.id, kind: r.kind, payload: r.payload, source: r.source, createdAt: r.created_at, user: r.user }));
   });
   app.post('/api/proposals/:id', async (req, reply) => {
@@ -180,7 +187,7 @@ export function aiRoutes(app: FastifyInstance, s: Services) {
     const { id } = idParam.parse(req.params);
     const { accept } = z.object({ accept: z.boolean() }).parse(req.body);
     await inOrg(s, c, async (tx) => {
-      const [p] = await tx.execute<{ kind: string; payload: Record<string, unknown> }>(sql`select kind, payload from proposals where id = ${id}::uuid and company_id = ${c.companyId} and status = 'to_sort' for update`);
+      const [p] = await tx.execute<{ kind: string; payload: Record<string, unknown> }>(sql`select p.kind, p.payload from proposals p where p.id = ${id}::uuid and p.company_id = ${c.companyId} and p.status = 'to_sort' and ${mine(c)} for update`);
       if (!p) throw notFound();
       if (accept) {
         const note = `Proposé par une IA, validé par ${c.session.user.fullName}.`;
@@ -221,7 +228,7 @@ function buildServer(s: Services, who: { c: OrgContext; connectionId: string; ca
     return run(tx, v, names);
   });
   const live = sql`and t.deleted_at is null`;
-  const siteNames = async (tx: Parameters<Parameters<typeof inOrg>[2]>[0]) => new Map((await tx.select({ id: sites.id, name: sites.name }).from(sites).where(isNull(sites.deletedAt))).map((x) => [x.id, x.name]));
+  const siteNames = async (tx: Parameters<Parameters<typeof inOrg>[2]>[0]) => new Map((await tx.select({ id: sites.id, name: sites.name }).from(sites).where(isNull(sites.deletedAt))).filter((x) => c.scope === 'all' || c.grants.has(x.id)).map((x) => [x.id, x.name]));
   const ro = { readOnlyHint: true, openWorldHint: false };
 
   server.registerTool('company_profile', { title: "Profil de l'entreprise", description: "Groupe, effectif, organe de concertation, SEPP. Données saisies, jamais déduites.", annotations: ro }, async () => text(await read('company_profile', async (tx) => {

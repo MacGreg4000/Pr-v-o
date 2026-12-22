@@ -56,6 +56,8 @@ Journal des décisions. Ajouter une ligne à chaque choix structurant. La versio
 | D48 | PDF au design de l'app : Inter, bandeau en dégradé et couleurs calculées depuis la couleur dominante de l'entreprise (`printPalette`, même calcul que l'écran) | Demande de Grégory du 21/12/2026 | PDF neutre |
 | D49 | Import tout ou rien : aperçu sans écriture, une ligne refusée bloque tout, les doutes vont dans « À trier », un réimport ignore les lignes déjà créées. Un contrôle importé est marqué « import » et cite son rapport d'origine faute de PDF | Règles d'import du dossier | Import partiel |
 | D50 | Checklists de visite et d'inventaire livrées comme propositions à corriger par Grégory ; périodicités inconnues laissées « à compléter » | Aucune périodicité inventée | Checklists fermées |
+| D52 | PDF en style document : fond blanc, texte noir, couleur de l'entreprise en accent, constats numérotés. Remplace D48 | Demande de Grégory du 21/12/2026 | Bandeau en dégradé |
+| D53 | Relecture de sécurité : une fiche ne change pas de parent ; PDF, signature et preuve cités ne se suppriment pas ; propositions d'IA limitées aux sites de la personne ; un nouveau mot de passe coupe les IA connectées ; adresse réelle du visiteur transmise par le proxy | Défauts trouvés le 22/12/2026, chaque règle de droits a son test | — |
 
 ## Points ouverts
 

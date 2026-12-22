@@ -1,8 +1,12 @@
+import prompt from '@preveo/shared/kit/prompt.md?raw';
+import model from '@preveo/shared/kit/modele.md?raw';
+import next from '@preveo/shared/kit/suite.md?raw';
+import fix from '@preveo/shared/kit/correction.md?raw';
 import { Badge, Button, Empty, Icon, Notice, PageHead, Panel } from '@preveo/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api.ts';
-import { shortDate } from '../lib/format.ts';
+import { saveBlob, shortDate } from '../lib/format.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
 
 type Row = { section: string; ref: string; line: number; status: 'ready' | 'to_sort' | 'invalid' | 'skipped'; messages: string[]; label: string };
@@ -37,6 +41,8 @@ export default function Import() {
   });
   const c = preview?.counts;
   const shown = preview?.rows.filter((r) => r.status !== 'ready' || r.messages.length) ?? [];
+  /** Messages recopiés dans la demande de correction : l'IA sait quelles lignes reprendre. */
+  const refusals = [...(preview?.errors ?? []), ...(preview?.rows ?? []).filter((r) => r.status === 'invalid').map((r) => `${r.section} ${r.ref} (${t('importer.line', { n: r.line })}) : ${r.messages.join(' ; ')}`)];
   return (
     <>
       <PageHead title={t('importer.title')} sub={t('importer.sub')}>
@@ -66,6 +72,8 @@ export default function Import() {
         </div>
       </Panel>}
 
+      <Prompts refusals={refusals} />
+
       <Panel title={t('importer.toSort')} sub={t('importer.toSortSub')}>
         {saved.data?.toSort.length ? <ul className="list">{saved.data.toSort.map((r) => (
           <li key={r.id} className="row">
@@ -84,6 +92,32 @@ export default function Import() {
         ))}</ul>
       </Panel>}
     </>
+  );
+}
+
+/** Textes à copier dans une IA externe. Le modèle suit le prompt : un seul copier-coller, rien à joindre d'autre que les documents. */
+function Prompts({ refusals }: { refusals: string[] }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState('');
+  const { error, run } = useAction();
+  const texts = [
+    { key: 'first', text: `${prompt}\n${t('importer.modelBelow')}\n\n${model}` },
+    { key: 'next', text: next },
+    { key: 'fix', text: `${fix}\n${refusals.length ? refusals.map((r) => `- ${r}`).join('\n') : t('importer.pasteErrors')}\n` },
+  ] as const;
+  const copy = (key: string, text: string) => run(async () => { await navigator.clipboard.writeText(text); setCopied(key); });
+  return (
+    <Panel title={t('importer.prepare')} sub={t('importer.prepareSub')} action={<Button icon="export" onClick={() => saveBlob(new Blob([model], { type: 'text/markdown' }), 'modele-import-preveo.md')}>{t('importer.model')}</Button>}>
+      {error && <Notice tone="danger">{error}</Notice>}
+      <Notice tone="warning">{t('importer.never')}</Notice>
+      <ol className="steps">{(['step1', 'step2', 'step3', 'step4'] as const).map((k) => <li key={k}>{t(`importer.${k}`)}</li>)}</ol>
+      <ul className="rows">{texts.map(({ key, text }) => (
+        <li key={key} className="line wrap">
+          <div className="grow"><strong>{t(`importer.prompts.${key}`)}</strong><small>{key === 'fix' && refusals.length ? t('importer.fixReady', { count: refusals.length }) : t(`importer.prompts.${key}Sub`)}</small></div>
+          <Button variant={key === 'first' ? 'primary' : 'secondary'} onClick={() => void copy(key, text)}>{copied === key ? t('common.copied') : t('common.copy')}</Button>
+          <details className="prompt"><summary>{t('importer.read')}</summary><pre>{text}</pre></details>
+        </li>))}</ul>
+    </Panel>
   );
 }
 

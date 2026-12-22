@@ -67,6 +67,9 @@ export function authRoutes(app: FastifyInstance, s: Services) {
   const revokeOthers = (tx: Db | Tx, userId: string, keep?: string) => tx.update(sessions).set({ revokedAt: new Date() })
     .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), keep ? ne(sessions.id, keep) : undefined));
 
+  /** Un nouveau mot de passe ferme aussi les accès donnés à une IA : c'est le geste fait quand on doute de son compte. */
+  const revokeAi = (tx: Db | Tx, userId: string) => tx.execute(sql`update ai_connections set revoked_at = now() where user_id = ${userId} and revoked_at is null`);
+
   app.post('/api/auth/login', strict, async (req, reply) => {
     const body = loginSchema.parse(req.body);
     const email = body.email.toLowerCase();
@@ -141,6 +144,7 @@ export function authRoutes(app: FastifyInstance, s: Services) {
       if (row.token.purpose === 'invitation' && row.user.passwordHash !== NO_PASSWORD) throw new AppError(400, 'invalid_link');
       await tx.update(users).set({ passwordHash, ...(row.token.purpose === 'invitation' && body.fullName ? { fullName: body.fullName } : {}) }).where(eq(users.id, row.user.id));
       await revokeOthers(tx, row.user.id);
+      await revokeAi(tx, row.user.id);
     });
     return { ok: true };
   });
@@ -169,8 +173,12 @@ export function authRoutes(app: FastifyInstance, s: Services) {
     throttle.hit(key);
     if (!(await verifyPassword(session.user.passwordHash, body.current))) throw new AppError(400, 'invalid_password');
     throttle.reset(key);
-    await db.update(users).set({ passwordHash: await hashPassword(body.next) }).where(eq(users.id, session.user.id));
-    await revokeOthers(db, session.user.id, session.id);
+    const passwordHash = await hashPassword(body.next);
+    await db.transaction(async (tx) => {
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, session.user.id));
+      await revokeOthers(tx, session.user.id, session.id);
+      await revokeAi(tx, session.user.id);
+    });
     return { ok: true };
   });
 

@@ -118,6 +118,10 @@ async function guard(tx: Tx, c: OrgContext, entity: WritableName, before: Row | 
       needSite(visit.siteId);
       const pdf = await one(tx, c, 'mediaFiles', next.pdfMediaId);
       if (pdf.entityType !== 'report' || pdf.entityId !== visit.id) throw new AppError(400, 'missing_link');
+      if (next.signatureMediaId) {
+        const sign = await one(tx, c, 'mediaFiles', next.signatureMediaId);
+        if (sign.entityType !== 'signature' || sign.entityId !== visit.id) throw new AppError(400, 'missing_link');
+      }
       const [v] = await tx.execute<{ n: number }>(sql`select coalesce(max(version), 0)::int + 1 as n from visit_reports where visit_id = ${visit.id}`);
       return { version: v!.n, signedAt: next.signedByName ? (next.signedAt ?? new Date().toISOString()) : null };
     }
@@ -131,6 +135,10 @@ async function guard(tx: Tx, c: OrgContext, entity: WritableName, before: Row | 
         const [m] = await tx.execute(sql`select 1 from organization_members where organization_id = ${c.organizationId} and user_id = ${String(changes.assigneeUserId)}::uuid and revoked_at is null`);
         if (!m) throw new AppError(400, 'missing_link');
       }
+      if (changes.proofMediaId) {
+        const proof = await one(tx, c, 'mediaFiles', changes.proofMediaId);
+        if (proof.entityType !== 'action' || proof.entityId !== before?.id) throw new AppError(400, 'missing_link');
+      }
       const status = (next.status ?? 'open') as Action['status'];
       if (status === 'done' && needsProof({ priority: 'medium', ...next } as Action) && !next.closureNote && !next.proofMediaId) throw new AppError(400, 'proof_required');
       const closed = status === 'done' || status === 'cancelled';
@@ -138,7 +146,8 @@ async function guard(tx: Tx, c: OrgContext, entity: WritableName, before: Row | 
       return closed === Boolean(wasClosed) ? {} : { closedAt: closed ? new Date().toISOString() : null };
     }
     case 'inventoryItems': needSite(next.siteId); if (before) needSite(before.siteId); return {};
-    case 'chemicalDetails': needSite((await one(tx, c, 'inventoryItems', next.itemId)).siteId); return {};
+    // Changer de parent ferait passer une fiche d'un site interdit à un site autorisé.
+    case 'chemicalDetails': if (before && before.itemId !== next.itemId) throw forbidden(); needSite((await one(tx, c, 'inventoryItems', next.itemId)).siteId); return {};
     case 'inspections': {
       needSite(next.siteId); if (before) needSite(before.siteId);
       if (before?.status === 'issued') throw new AppError(409, 'report_frozen');
@@ -152,6 +161,7 @@ async function guard(tx: Tx, c: OrgContext, entity: WritableName, before: Row | 
       return { issuedAt: new Date().toISOString() };
     }
     case 'inspectionLines': {
+      if (before && (before.inspectionId !== next.inspectionId || before.itemId !== next.itemId)) throw forbidden();
       const parent = await one(tx, c, 'inspections', next.inspectionId);
       needSite(parent.siteId);
       if (parent.status === 'issued') throw new AppError(409, 'report_frozen');
@@ -185,6 +195,12 @@ async function guard(tx: Tx, c: OrgContext, entity: WritableName, before: Row | 
     case 'mediaFiles':
       if (!before) throw notFound();
       await mediaParent(tx, c, before.entityType as string, before.entityId as string);
+      if (op === 'delete') {
+        // Ce qu'un rapport émis ou une clôture cite fait foi : le fichier reste.
+        const [cited] = await tx.execute<{ code: string }>(sql`select 'report_frozen' as code from visit_reports where pdf_media_id = ${before.id}::uuid or signature_media_id = ${before.id}::uuid
+          union all select 'proof_required' from actions where proof_media_id = ${before.id}::uuid and status = 'done' and deleted_at is null limit 1`);
+        if (cited) throw new AppError(409, cited.code);
+      }
       return {};
     case 'checklistTemplates': return {};
   }

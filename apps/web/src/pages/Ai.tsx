@@ -77,7 +77,7 @@ export function AiConsent() {
   const { t } = useTranslation();
   const params = Object.fromEntries(new URLSearchParams(location.search));
   const query = new URLSearchParams(params).toString();
-  const request = useResource<{ clientName: string; organizationName: string; enabled: boolean; canPropose: boolean }>(`/oauth/request?${query}`);
+  const request = useResource<{ clientName: string; returnsTo: string; organizationName: string; enabled: boolean; canPropose: boolean }>(`/oauth/request?${query}`);
   const [propose, setPropose] = useState(false);
   const { busy, error, run } = useAction();
   const answer = (allow: boolean) => run(async () => {
@@ -92,6 +92,7 @@ export function AiConsent() {
       {r && <Panel>
         {!r.enabled ? <p>{t('ai.off')}</p> : <div className="stack">
           <p>{t('ai.consent', { name: r.clientName, org: r.organizationName })}</p>
+          <p><strong>{t('ai.returnsTo', { host: r.returnsTo })}</strong></p>
           {r.canPropose && <Checkbox label={t('ai.consentPropose')} checked={propose} onChange={setPropose} />}
           <Notice tone="warning">{t('ai.consentNever')}</Notice>
           <div className="toolbar"><Button variant="primary" busy={busy} onClick={() => void answer(true)}>{t('ai.allow')}</Button><Button busy={busy} onClick={() => void answer(false)}>{t('ai.deny')}</Button></div>

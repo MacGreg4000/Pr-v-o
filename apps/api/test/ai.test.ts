@@ -7,12 +7,12 @@ import { afterAll, beforeAll, expect, inject, test } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { connect, withContext } from '../src/db/client.ts';
 import { createOrganization } from '../src/db/create-organization.ts';
-import { organizationMembers, sites, users } from '../src/db/schema.ts';
+import { accessGrants, organizationMembers, sites, users } from '../src/db/schema.ts';
 import { hashPassword } from '../src/lib/crypto.ts';
 import { diskStorage } from '../src/lib/storage.ts';
 
 const ORIGIN = 'http://localhost:8088', PASSWORD = 'phrase-de-test-2027', BACK = 'http://localhost:6274/callback';
-let app: FastifyInstance, conn: ReturnType<typeof connect>, admin = '', editor = '', reader = '', siteId = '';
+let app: FastifyInstance, conn: ReturnType<typeof connect>, admin = '', editor = '', reader = '', limited = '', siteId = '', siteB = '';
 
 const login = async (email: string) => {
   const r = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { origin: ORIGIN }, remoteAddress: `10.2.0.${email.length}`, payload: { email, password: PASSWORD } });
@@ -61,13 +61,15 @@ beforeAll(async () => {
   app = await buildApp({ config: { adminCodeRequired: false, dev: true, port: 0, origin: ORIGIN, secureCookie: false, databaseUrl: '', key: Buffer.alloc(32, 7), mediaDir: '', smtpUrl: null, mailFrom: 'x' }, db: conn.db, storage: diskStorage(mkdtempSync(join(tmpdir(), 'preveo-'))), mailer: { enabled: true, async send() { /* rien */ } } });
   const passwordHash = await hashPassword(PASSWORD);
   const user = async (n: string, fullName: string) => (await conn.db.insert(users).values({ email: `${n}@ai.exemple.test`, fullName, passwordHash }).returning())[0]!.id;
-  const adminId = await user('admin', 'Alice Admin'), editorId = await user('editor', 'Éric Éditeur'), readerId = await user('reader', 'Rita Lecture');
+  const adminId = await user('admin', 'Alice Admin'), editorId = await user('editor', 'Éric Éditeur'), readerId = await user('reader', 'Rita Lecture'), limitedId = await user('limited-b', 'Lina Limitée');
   const org = await createOrganization(conn.db, { name: 'Epsilon', adminUserId: adminId });
   await withContext(conn.db, { userId: adminId, organizationId: org.organizationId }, async (tx) => {
     siteId = (await tx.insert(sites).values({ organizationId: org.organizationId, companyId: org.companyId, name: 'Atelier', siteType: 'atelier' }).returning())[0]!.id;
-    await tx.insert(organizationMembers).values([{ organizationId: org.organizationId, userId: editorId, role: 'editor', scope: 'all' }, { organizationId: org.organizationId, userId: readerId, role: 'reader', scope: 'all' }]);
+    siteB = (await tx.insert(sites).values({ organizationId: org.organizationId, companyId: org.companyId, name: 'Entrepôt', siteType: 'entrepot' }).returning())[0]!.id;
+    await tx.insert(organizationMembers).values([{ organizationId: org.organizationId, userId: limitedId, role: 'editor', scope: 'assigned' }, { organizationId: org.organizationId, userId: editorId, role: 'editor', scope: 'all' }, { organizationId: org.organizationId, userId: readerId, role: 'reader', scope: 'all' }]);
+    await tx.insert(accessGrants).values({ organizationId: org.organizationId, companyId: org.companyId, userId: limitedId, siteId: siteB, permission: 'write' });
   });
-  [admin, editor, reader] = [await login('admin@ai.exemple.test'), await login('editor@ai.exemple.test'), await login('reader@ai.exemple.test')];
+  [admin, editor, reader, limited] = [await login('admin@ai.exemple.test'), await login('editor@ai.exemple.test'), await login('reader@ai.exemple.test'), await login('limited-b@ai.exemple.test')];
 });
 afterAll(async () => { await app.close(); await conn.close(); });
 
@@ -134,4 +136,28 @@ test("lecture : les mêmes droits qu'à l'écran, noms remplacés, journal tenu"
   // Couper l'accès coupe tout de suite les connexions.
   await call(admin, 'PUT', '/api/ai', { enabled: false, shareNames: false });
   expect((await mcp(fresh.json().access_token, 'tools/list')).status).toBe(401);
+});
+
+test("personne limitée à un site : ni les propositions ni les noms des autres sites", async () => {
+  await call(admin, 'PUT', '/api/ai', { enabled: true, shareNames: false });
+  const ai = await connectAi(editor, true), own = await connectAi(limited, true);
+  if ('error' in ai || 'error' in own) throw new Error('connexion');
+  const a = (await tool(ai.access, 'propose_action', { title: 'Pour Atelier', siteId })).data.proposalId;
+  const b = (await tool(ai.access, 'propose_action', { title: 'Pour Entrepôt', siteId: siteB })).data.proposalId;
+  expect((await call(limited, 'GET', '/api/proposals')).body.map((p: { id: string }) => p.id)).toEqual([b]);
+  expect((await call(limited, 'POST', `/api/proposals/${a}`, { accept: false })).status).toBe(404);
+  expect((await call(limited, 'POST', `/api/proposals/${b}`, { accept: true })).status).toBe(200);
+  expect((await tool(own.access, 'company_profile')).data.sites).toEqual([{ id: siteB, name: 'Entrepôt' }]);
+});
+
+test("l'accord montre l'adresse de retour, et changer de mot de passe coupe les IA connectées", async () => {
+  const reg = await app.inject({ method: 'POST', url: '/api/oauth/register', payload: { client_name: 'Nom trompeur', redirect_uris: ['https://ailleurs.example/cb'] } });
+  const q = new URLSearchParams({ client_id: reg.json().client_id, redirect_uri: 'https://ailleurs.example/cb', code_challenge: 'a'.repeat(43), code_challenge_method: 'S256' });
+  expect((await call(editor, 'GET', `/api/oauth/request?${q}`)).body).toMatchObject({ clientName: 'Nom trompeur', returnsTo: 'ailleurs.example' });
+  const ai = await connectAi(editor, false);
+  if ('error' in ai) throw new Error(ai.error);
+  expect((await mcp(ai.access, 'tools/list')).status).toBe(200);
+  expect((await call(editor, 'POST', '/api/me/password', { current: PASSWORD, next: 'autre-phrase-de-test-2027' })).status).toBe(200);
+  expect((await mcp(ai.access, 'tools/list')).status).toBe(401);
+  expect((await ai.form({ grant_type: 'refresh_token', refresh_token: ai.refresh })).statusCode).toBe(400);
 });

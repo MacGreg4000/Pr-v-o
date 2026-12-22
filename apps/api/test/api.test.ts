@@ -380,3 +380,16 @@ test('code facultatif pour les administrateurs, si le réglage le permet', async
     expect((await client.login()).status).toBe(200);
   } finally { config.adminCodeRequired = true; }
 });
+
+test("sans e-mail, le lien d'une personne déjà invitée ailleurs n'est jamais montré", async () => {
+  const quiet = await buildApp({ config: { ...config, adminCodeRequired: false }, db: conn.db, storage: diskStorage(mkdtempSync(join(tmpdir(), 'preveo-'))), mailer: { enabled: false, async send() { /* rien */ } } });
+  const headers = (c: Client) => ({ origin: ORIGIN, cookie: c.cookie });
+  const invitee = { email: 'attente@exemple.test', fullName: 'En attente', role: 'reader', scope: 'all' };
+  for (const [c, shown] of [[admin, true], [adminB, false]] as const) {
+    await c.call('POST', '/api/me/confirm', { code: await c.freshCode() });
+    const r = await quiet.inject({ method: 'POST', url: '/api/members', headers: headers(c), payload: invitee });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(Boolean(r.json().link)).toBe(shown);
+  }
+  await quiet.close();
+});

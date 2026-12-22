@@ -5,7 +5,7 @@ import { Secret, TOTP } from 'otpauth';
 const PASSWORD = process.env.E2E_PASSWORD!;
 const ADMIN = 'claire.d@exemple.test';
 const SHOTS = process.env.E2E_SHOTS;
-const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true, animations: 'disabled' }); };
 const totp = (secret: string) => new TOTP({ secret: Secret.fromBase32(secret) });
 
 /** Toute erreur de la console ou de la politique de sécurité fait échouer le test. */
@@ -251,6 +251,23 @@ test('de la première connexion aux exports', async ({ browser }) => {
     expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
     await expect(page.getByText('Terminée').or(page.getByText('Rapports')).first()).toBeVisible();
     await shot(page, '19-visite-emise');
+  });
+  await test.step("prompts d'import à copier", async () => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await go(page, 'Import');
+    await page.getByRole('button', { name: 'Copier', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Copié' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain("N'invente rien");
+    expect(copied).toContain('preveo_import: 1'); // le modèle suit les consignes
+    // Un fichier refusé remplit la demande de correction.
+    await page.locator('input[type=file]').setInputFiles({ name: 'mauvais.md', mimeType: 'text/markdown', buffer: Buffer.from('# rien') });
+    await expect(page.getByText(/erreurs? du fichier ouvert/)).toBeVisible();
+    await noOverflow(page);
+    await shot(page, '20-import');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await noOverflow(page);
+    await shot(page, '21-import-telephone');
   });
   expect(problems).toEqual([]);
 });

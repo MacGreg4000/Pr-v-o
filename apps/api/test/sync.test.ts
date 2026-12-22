@@ -42,6 +42,7 @@ class Device {
   photo = (id: string, entityType: string, entityId: string, data: Buffer) => this.call('PUT', `/api/media/${id}?entityType=${entityType}&entityId=${entityId}`, data, 'image/png');
   pdf = (id: string, entityType: string, entityId: string) => this.call('PUT', `/api/media/${id}?entityType=${entityType}&entityId=${entityId}`, Buffer.from('%PDF-1.7 essai'), 'application/pdf');
 }
+async function signature(v: string) { const id = uuid(); expect((await editor.photo(id, 'signature', v, await sharp({ create: { width: 60, height: 40, channels: 4, background: 'black' } }).png().toBuffer())).status).toBe(200); return id; }
 const visit = (siteId: string): Changes<'visits'> => ({ siteId, visitKind: 'routine', visitedAt: '2026-12-22T09:00:00.000Z', status: 'draft', checklistSnapshot: [{ key: 'p1', label: 'Sorties', codeBooks: ['III'] }], checklistAnswers: {}, codeBooks: [] });
 
 beforeAll(async () => {
@@ -112,7 +113,6 @@ describe('visite et rapport', () => {
     expect(await editor.send({ entity: 'visits', rowId: v, base: null, op: 'delete' })).toMatchObject({ code: 'has_report' });
     expect(await editor.send({ entity: 'findings', rowId: f, base: 1, changes: { status: 'resolved' } })).toMatchObject({ status: 'ok' });
   });
-  async function signature(v: string) { const id = uuid(); expect((await editor.photo(id, 'signature', v, await sharp({ create: { width: 60, height: 40, channels: 4, background: 'black' } }).png().toBuffer())).status).toBe(200); return id; }
 
   test('droits : lecteur, autre site, autre entreprise, autre auteur', async () => {
     const v = await editor.create('visits', visit(siteB));
@@ -214,5 +214,46 @@ describe('inventaires et échéances', () => {
     expect((await reader.call('GET', '/api/dashboard')).body.blocks).toHaveLength(1);
     expect((await reader.call('PUT', '/api/dashboard', { blocks: null })).status).toBe(200);
     expect((await reader.call('GET', '/api/dashboard')).body.blocks).toBeNull();
+  });
+});
+
+describe('relecture de sécurité', () => {
+  test("une fiche liée ne change jamais de parent : pas de passage d'un site interdit à un site autorisé", async () => {
+    const types = (await admin.pull()).rows.inventoryTypes!;
+    const item = (siteId: string, code: string, label: string) => admin.create('inventoryItems', { typeId: types.find((t) => t.code === code)!.id, siteId, label, status: 'in_service' });
+    const [secret, mine] = [await item(siteB, 'CHEMICALS', 'Solvant Est'), await item(siteA, 'CHEMICALS', 'Solvant Nord')];
+    const sheet = await admin.create('chemicalDetails', { itemId: secret, supplier: 'Fournisseur Est', hazardCodes: ['H225'] });
+    expect(await north.send({ entity: 'chemicalDetails', rowId: sheet, base: 1, changes: { itemId: mine } })).toMatchObject({ status: 'rejected', code: 'forbidden' });
+    const ladders = types.find((t) => t.code === 'LADDERS')!.id;
+    const [eb, ea] = [await item(siteB, 'LADDERS', 'Échelle Est'), await item(siteA, 'LADDERS', 'Échelle Nord')];
+    const tour = (siteId: string) => admin.create('inspections', { typeId: ladders, siteId, controlCode: 'VISUEL', inspectedOn: '2026-12-22', performedBy: 'internal', checklistSnapshot: [], codeBooks: [], status: 'draft', origin: 'app' });
+    const [tb, ta] = [await tour(siteB), await tour(siteA)];
+    const line = await admin.create('inspectionLines', { inspectionId: tb, itemId: eb, answers: {}, result: 'pass' });
+    expect(await north.send({ entity: 'inspectionLines', rowId: line, base: 1, changes: { inspectionId: ta, itemId: ea } })).toMatchObject({ status: 'rejected', code: 'forbidden' });
+  });
+
+  test('le PDF et la signature d\'un rapport émis ne se suppriment pas, et la signature vient de la visite', async () => {
+    const v = await editor.create('visits', visit(siteA)), other = await editor.create('visits', visit(siteA));
+    const pdf = uuid(), sign = await signature(v);
+    expect((await editor.pdf(pdf, 'report', v)).status).toBe(200);
+    const report = (signatureMediaId: string) => ({ visitId: v, pdfMediaId: pdf, issuedAt: '2026-12-22T10:00:00.000Z', signedByName: 'Marc L.', signedByRole: null, signedAt: null, signatureMediaId });
+    expect(await editor.send({ entity: 'visitReports', rowId: uuid(), base: null, changes: report(await signature(other)) })).toMatchObject({ status: 'rejected', code: 'missing_link' });
+    await editor.create('visitReports', report(sign));
+    for (const id of [pdf, sign]) {
+      expect(await editor.send({ entity: 'mediaFiles', rowId: id, base: 1, op: 'delete' })).toMatchObject({ status: 'rejected', code: 'report_frozen' });
+      expect((await reader.call('GET', `/api/media/${id}`)).status).toBe(200);
+    }
+  });
+
+  test("la preuve d'une action close reste, et vient de cette action", async () => {
+    const png = await sharp({ create: { width: 20, height: 20, channels: 3, background: 'blue' } }).png().toBuffer();
+    const make = () => editor.create('actions', { title: 'Remettre le carter', siteId: siteA, priority: 'urgent', status: 'open', codeBooks: [] });
+    const [a, b] = [await make(), await make()], [pa, pb] = [uuid(), uuid()];
+    expect((await editor.photo(pa, 'action', a, png)).status).toBe(200);
+    expect((await editor.photo(pb, 'action', b, png)).status).toBe(200);
+    expect(await editor.send({ entity: 'actions', rowId: a, base: 1, changes: { status: 'done', proofMediaId: pb } })).toMatchObject({ status: 'rejected', code: 'missing_link' });
+    expect(await editor.send({ entity: 'actions', rowId: a, base: 1, changes: { status: 'done', proofMediaId: pa } })).toMatchObject({ status: 'ok' });
+    expect(await editor.send({ entity: 'mediaFiles', rowId: pa, base: 1, op: 'delete' })).toMatchObject({ status: 'rejected', code: 'proof_required' });
+    expect(await editor.send({ entity: 'mediaFiles', rowId: pb, base: 1, op: 'delete' })).toMatchObject({ status: 'ok' });
   });
 });
