@@ -109,7 +109,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByRole('cell', { name: '=1+1 Écluse' })).toBeVisible();
     await shot(page, '05-sites');
     for (const [name, ext, magic] of [['PDF', 'pdf', '%PDF'], ['Tableur Excel', 'xlsx', 'PK'], ['CSV', 'csv', '\ufeffNom;Type']] as const) {
-      await page.getByRole('button', { name: 'Exporter' }).click();
+      await page.getByRole('button', { name: /^Choisir le contenu/ }).click();
       const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: new RegExp(name) }).click()]);
       expect(file.suggestedFilename()).toMatch(new RegExp(`^sites-\\d{4}-\\d\\d-\\d\\d\\.${ext}$`));
       const data = readFileSync((await file.path())!);
@@ -388,14 +388,20 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByRole('button', { name: 'Prendre une photo' })).toBeHidden();
     // Et elles sont dans le PDF des actions.
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+    // La flèche reprend les filtres de la page, et le fichier porte le nom de la sélection.
+    await page.getByRole('button', { name: /^Choisir le contenu/ }).click();
+    await expect(page.getByRole('dialog').getByLabel('État')).toHaveValue('open');
+    await shot(page, '30-export-choix');
+    const [chosen] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click()]);
+    expect(chosen.suggestedFilename()).toMatch(/^actions-.*ouvertes.*\.pdf$/);
     // Le PDF d'une seule action, puis celui de la liste : un geste chacun.
-    for (const [name, file] of [[/^PDF : Réparer le garde-corps/, 'action.pdf'], ['PDF de la liste : Actions', 'liste-actions.pdf']] as const) {
+    for (const [name, file] of [[/^PDF : Réparer le garde-corps/, 'action.pdf'], ['PDF de toute la liste : Actions', 'liste-actions.pdf']] as const) {
       const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
       expect(readFileSync(await d.path()).toString('latin1', 0, 4)).toBe('%PDF');
       if (SHOTS) await d.saveAs(`${SHOTS}/${file}`);
     }
     await shot(page, '28-actions');
-    await page.getByRole('button', { name: 'Exporter' }).click();
+    await page.getByRole('button', { name: /^Choisir le contenu/ }).click();
     const actionsPdf = page.waitForEvent('download');
     await page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click();
     const pdf = await actionsPdf;
@@ -407,7 +413,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByRole('dialog').locator('.thumb img')).toHaveCount(1);
     await page.getByRole('button', { name: 'Fermer' }).click();
     await go(page, 'Inventaires');
-    await page.getByRole('button', { name: 'Exporter' }).click();
+    await page.getByRole('button', { name: /^Choisir le contenu/ }).click();
     const [inventory] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click()]);
     expect(readFileSync(await inventory.path()).toString('latin1').split('/DCTDecode').length - 1).toBe(2);
     if (SHOTS) await inventory.saveAs(`${SHOTS}/inventaire.pdf`);

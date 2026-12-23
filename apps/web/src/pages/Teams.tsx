@@ -40,7 +40,8 @@ export default function Teams() {
     <>
       <PageHead title={t('teams.title')} sub={t('teams.sub')}>
         <ExportButton list="teams" title={t('teams.title')} columns={[{ label: t('common.name'), width: 26 }, { label: t('teams.kind'), width: 14 }, { label: t('teams.parent'), width: 24 }, { label: t('teams.manager'), width: 24 }, { label: t('teams.people'), width: 40 }]}
-          rows={() => subtree(data, root).map((u) => [u.name, t(`teams.kinds.${u.kind}`), data.units.find((p) => p.id === u.parentId)?.name ?? null, person(u.managerUserId)?.fullName ?? u.managerName, data.people.filter((p) => p.unitId === u.id).map((p) => p.fullName).join(', ')])} />
+          all={subtree(data, root)} row={(u) => [u.name, t(`teams.kinds.${u.kind}`), data.units.find((p) => p.id === u.parentId)?.name ?? null, person(u.managerUserId)?.fullName ?? u.managerName, data.people.filter((p) => p.unitId === u.id).map((p) => p.fullName).join(', ')]}
+          filters={[{ label: t('teams.kind'), of: (u) => [u.kind], name: (v) => t(`teams.kinds.${v as OrgUnit['kind']}`) }]} />
         {editable && <Button variant="primary" icon="add" onClick={() => setOpen('new')}>{t('teams.new')}</Button>}
       </PageHead>
       {sipp && sipp.parentId !== root.id && <Notice tone="warning">{t('teams.sippWarning')} <a href={law.url} target="_blank" rel="noreferrer">{t('teams.law')}</a></Notice>}

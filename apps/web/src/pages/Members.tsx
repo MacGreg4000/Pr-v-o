@@ -22,7 +22,8 @@ export default function Members() {
     <>
       <PageHead title={t('members.title')} sub={t('members.sub')}>
         <ExportButton list="members" title={t('members.title')} columns={[{ label: t('common.name'), width: 24 }, { label: t('common.email'), width: 32 }, { label: t('members.role'), width: 24 }, { label: t('members.access'), width: 20 }, { label: t('members.status'), width: 18 }, { label: t('members.lastLogin'), width: 16, type: 'date' }]}
-          rows={() => data.map((m) => [m.fullName, m.email, t(`roles.${m.role}`), access(m), t(`members.${m.status}`), m.lastLoginAt])} />
+          all={data} row={(m) => [m.fullName, m.email, t(`roles.${m.role}`), access(m), t(`members.${m.status}`), m.lastLoginAt]}
+          filters={[{ label: t('members.role'), of: (m) => [m.role], name: (v) => t(`roles.${v as Role}`) }, { label: t('members.status'), of: (m) => [m.status], name: (v) => t(`members.${v as Member['status']}`) }]} />
         <Button variant="primary" icon="add" onClick={() => setOpen('new')}>{t('members.invite')}</Button>
       </PageHead>
       <Panel>

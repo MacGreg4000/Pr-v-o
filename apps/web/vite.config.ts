@@ -10,6 +10,7 @@ export default defineConfig({
     { name: 'app-name', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', brand.appName) },
     VitePWA({
       registerType: 'prompt',
+      includeAssets: ['icon.svg', 'icon-light.svg', 'shield.svg', 'shield-light.svg'],
       manifest: {
         name: brand.appName, short_name: brand.appName, lang: 'fr', start_url: '/', display: 'standalone',
         theme_color: brand.color, background_color: brand.night,

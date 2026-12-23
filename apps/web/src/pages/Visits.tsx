@@ -36,8 +36,16 @@ export default function Visits() {
   return (
     <>
       <PageHead title={t('visits.title')} sub={t('visits.sub')}>
-        {list.length > 0 && <ExportButton list="visits" title={t('visits.title')} columns={[{ label: t('visits.date'), width: 11, type: 'date' }, { label: t('visits.site'), width: 20 }, { label: t('visits.kind'), width: 22 }, { label: t('visits.inspector'), width: 18 }, { label: t('visits.findings'), width: 10, type: 'number' }, { label: t('books.label'), width: 12 }, { label: t('common.status'), width: 12 }]}
-          rows={() => list.map((v) => [v.visitedAt.slice(0, 10), site.name(v.siteId) ?? '', t(`visits.kinds.${v.visitKind}`), author(v), count(v.id), v.codeBooks.join(', '), { text: t(`visits.status.${v.status}`), tone: v.status === 'draft' ? 'medium' : v.status === 'completed' ? 'good' : 'neutral' }])} />}
+        {visits.length > 0 && <ExportButton list="visits" title={t('visits.title')} columns={[{ label: t('visits.date'), width: 11, type: 'date' }, { label: t('visits.site'), width: 20 }, { label: t('visits.kind'), width: 22 }, { label: t('visits.inspector'), width: 18 }, { label: t('visits.findings'), width: 10, type: 'number' }, { label: t('books.label'), width: 12 }, { label: t('common.status'), width: 12 }]}
+          all={[...visits].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt))} row={(v) => [v.visitedAt.slice(0, 10), site.name(v.siteId) ?? '', t(`visits.kinds.${v.visitKind}`), author(v), count(v.id), v.codeBooks.join(', '), { text: t(`visits.status.${v.status}`), tone: v.status === 'draft' ? 'medium' : v.status === 'completed' ? 'good' : 'neutral' }]}
+          filters={[
+            { label: t('common.status'), current: filter === 'all' ? '' : filter, of: (v) => [v.status === 'draft' ? 'draft' : 'completed'], name: (v) => t(v === 'draft' ? 'visits.drafts' : 'visits.reports') },
+            { label: t('visits.site'), of: (v) => [v.siteId], name: (v) => site.name(v) ?? '–' },
+            { label: t('visits.kind'), of: (v) => [v.visitKind], name: (v) => t(`visits.kinds.${v as Visit['visitKind']}`) },
+            { label: t('visits.inspector'), of: (v) => [author(v)], name: (v) => v },
+            { label: t('exports.year'), of: (v) => [v.visitedAt.slice(0, 4)], name: (v) => v },
+            { label: t('books.label'), current: book, of: (v) => [...v.codeBooks, ...(findings ?? []).filter((f) => f.visitId === v.id).flatMap((f) => f.codeBooks)], name: (v) => `${v} · ${t(`books.${v as CodeBook}`)}` },
+          ]} />}
         {canCreate && <Button variant="primary" icon="add" onClick={() => setCreating(true)}>{t('visits.new')}</Button>}
       </PageHead>
       <div className="toolbar">

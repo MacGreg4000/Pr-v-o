@@ -2,7 +2,7 @@ import { Icon } from '@preveo/ui';
 import { brand } from '@preveo/ui-tokens';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Mark } from './Mark.tsx';
+import { Mark, Themed } from './Mark.tsx';
 import { isDark, setDark } from './theme.ts';
 
 /** Écrans ouverts avant l'app : connexion, lien, code. Carte en relief doux ; l'anneau tourne pendant l'attente, et devient un bouton quand Face ID ou l'empreinte est possible. */
@@ -20,7 +20,7 @@ export function Cover({ children, busy, tabs, touch }: { children: ReactNode; bu
         {tabs}
         {touch
           ? <button type="button" className="cover-ring" data-busy={busy || undefined} aria-label={touch.label} disabled={busy} onClick={touch.onClick}>{ring}<span><Icon name="fingerprint" size={52} /></span></button>
-          : <div className="cover-ring" data-busy={busy || undefined} aria-hidden="true">{ring}<span><img src="/shield.svg" alt="" /></span></div>}
+          : <div className="cover-ring" data-busy={busy || undefined} aria-hidden="true">{ring}<span><Themed name="shield" /></span></div>}
         {children}
       </div>
     </main>

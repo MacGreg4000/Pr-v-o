@@ -51,9 +51,16 @@ export default function Actions() {
   return (
     <>
       <PageHead title={t('actions.title')} sub={t('actions.sub')}>
-        {list.length > 0 && <ExportButton list="actions" title={t('actions.title')} columns={[{ label: t('actions.name'), width: 34 }, { label: t('actions.site'), width: 16 }, { label: t('actions.assignee'), width: 16 }, { label: t('actions.due'), width: 12, type: 'date' }, { label: t('actions.priority'), width: 11 }, { label: t('books.label'), width: 8 }, { label: t('common.status'), width: 12 }]}
-          rows={() => list.map((a) => [a.title, site.name(a.siteId) ?? '', who(a), a.dueDate, { text: t(`priority.${a.priority}`), tone: PRIORITY_TONE[a.priority] }, a.codeBooks.join(', '), actionState(t, a)])}
-          details={async () => {
+        {rows.length > 0 && <ExportButton list="actions" title={t('actions.title')} columns={[{ label: t('actions.name'), width: 34 }, { label: t('actions.site'), width: 16 }, { label: t('actions.assignee'), width: 16 }, { label: t('actions.due'), width: 12, type: 'date' }, { label: t('actions.priority'), width: 11 }, { label: t('books.label'), width: 8 }, { label: t('common.status'), width: 12 }]}
+          all={sortActions(rows)} row={(a) => [a.title, site.name(a.siteId) ?? '', who(a), a.dueDate, { text: t(`priority.${a.priority}`), tone: PRIORITY_TONE[a.priority] }, a.codeBooks.join(', '), actionState(t, a)]}
+          filters={[
+            { label: t('common.status'), current: lateOnly ? 'late' : state === 'all' ? '' : state, of: (a) => [isOpen(a) ? 'open' : 'closed', isOpen(a) && urgency(a.dueDate, today()) === 'late' && 'late'].map((x) => x || null), name: (v) => t(`actions.${v as 'open' | 'closed' | 'late'}`) },
+            { label: t('actions.assignee'), current: scope === 'all' ? '' : me.role === 'contributor' ? 'team' : me.user.id, of: (a) => [a.assigneeUserId ?? a.assigneeName, me.role === 'contributor' && team.has(a.assigneeUserId ?? '') ? 'team' : null], name: (v) => (v === 'team' ? t('actions.team') : v === me.user.id ? me.user.fullName : name(v) ?? v) },
+            { label: t('actions.site'), current: siteId, of: (a) => [a.siteId], name: (v) => site.name(v) ?? '–' },
+            { label: t('actions.priority'), of: (a) => [a.priority], name: (v) => t(`priority.${v as Action['priority']}`) },
+            { label: t('books.label'), current: book, of: (a) => a.codeBooks, name: (v) => `${v} · ${t(`books.${v as CodeBook}`)}` },
+          ]}
+          details={async (list) => {
             const all = await actionItems({ t, engine, me }, list, who, site.name);
             // Peu d'actions : les fiches suffisent. Sinon, le tableau d'abord, puis les seules fiches qui en disent plus.
             if (list.length <= 3) return { table: false, sections: [{ title: t('exports.details'), count: list.length, items: all }] };

@@ -1,7 +1,10 @@
 /* Mise en page de l'app, reprise d'OpenBTP. Les couleurs, polices, rayons et espaces viennent du thème. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--page); }
 .center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; }
-.mark { display: block; flex: none; border-radius: var(--radius-m); }
+.mark { display: block; flex: none; }
+.mark img { border-radius: var(--radius-m); }
+.on-light, .on-dark { display: block; }
+[data-theme=dark] .on-light, [data-theme=light] .on-dark { display: none; }
 
 .cover { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 26px; padding: calc(24px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); background: var(--soft); }
 .cover-top { width: min(420px, 100%); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
@@ -118,6 +121,10 @@ button.cover-ring:active { box-shadow: var(--soft-out-s); }
 .see-all { font-size: 13px; font-weight: 600; text-decoration: none; }
 .see-all:hover { text-decoration: underline; }
 .rows { display: grid; gap: 7px; }
+/* PDF de toute la liste, et sa flèche de choix : un seul bouton à deux zones. */
+.split { display: inline-flex; gap: 2px; }
+.split .button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; padding-right: 14px; }
+.split .button:last-child { min-width: 46px; padding: 0 12px 0 10px; border-start-start-radius: 0; border-end-start-radius: 0; }
 /* Ligne de liste et son PDF, côte à côte : deux gestes distincts. */
 .with-pdf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
 .with-pdf > .button { height: 100%; min-width: 52px; padding: 0 14px; border-radius: var(--radius-m); font-size: 14px; }

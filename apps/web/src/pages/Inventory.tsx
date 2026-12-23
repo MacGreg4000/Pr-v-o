@@ -30,7 +30,7 @@ export default function Inventory() {
   return (
     <>
       <PageHead title={t('inventory.title')} sub={t('inventory.sub')}>
-        <InventoryExport title={t('inventory.overview')} rows={rows} />
+        <InventoryExport title={t('inventory.overview')} all={data.controls} state={view === 'table' ? state : ''} book={view === 'table' ? book : ''} />
         {me.role === 'admin' && <Link className="button" to="/reglages#inventaires">{t('inventory.enable')}</Link>}
       </PageHead>
       <div className="toolbar"><Segmented label={t('inventory.title')} value={view} onChange={setView} options={[['types', t('inventory.title')], ['table', t('inventory.overview')]]} /></div>
@@ -65,15 +65,21 @@ export default function Inventory() {
   );
 }
 
-/** Export des contrôles affichés, avec les photos des éléments : tableau global ou un seul inventaire. */
-export function InventoryExport({ title, rows }: { title: string; rows: NonNullable<ReturnType<typeof useDeadlines>>['controls'] }) {
+/** Export des contrôles, avec les photos des éléments : tableau global ou un seul inventaire. */
+export function InventoryExport({ title, all, state = '', book = '' }: { title: string; all: NonNullable<ReturnType<typeof useDeadlines>>['controls']; state?: ControlState | ''; book?: CodeBook | '' }) {
   const { t } = useTranslation();
   const engine = useEngine();
   const { me } = useReady();
   const site = useSites();
   return (
     <ExportButton list="inventory" title={title} columns={[{ label: t('inventory.title'), width: 18 }, { label: t('inventory.number'), width: 9 }, { label: t('inventory.label'), width: 22 }, { label: t('inventory.site'), width: 14 }, { label: t('inventory.control'), width: 18 }, { label: t('inventory.last'), width: 11, type: 'date' }, { label: t('inventory.next'), width: 11, type: 'date' }, { label: t('inventory.state'), width: 14 }]}
-      rows={() => rows.map((c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: PRINT_TONE[STATE_TONE[c.state]] }])}
-      details={async () => { const seen = await itemPhotos({ t, engine, me }, [...new Map(rows.map((c) => [c.item.id, c.item])).values()], site.name); return { sections: seen.length ? [{ title: t('exports.photos'), count: seen.length, items: seen }] : [] }; }} />
+      all={all} row={(c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: PRINT_TONE[STATE_TONE[c.state]] }]}
+      filters={[
+        { label: t('inventory.title'), of: (c) => [c.type.id], name: (v) => all.find((c) => c.type.id === v)?.type.label ?? '–' },
+        { label: t('inventory.state'), current: state, of: (c) => [c.state], name: (v) => t(`inventory.states.${v as ControlState}`) },
+        { label: t('inventory.site'), of: (c) => [c.item.siteId], name: (v) => site.name(v) ?? '–' },
+        { label: t('books.label'), current: book, of: (c) => c.codeBooks, name: (v) => `${v} · ${t(`books.${v as CodeBook}`)}` },
+      ]}
+      details={async (rows) => { const seen = await itemPhotos({ t, engine, me }, [...new Map(rows.map((c) => [c.item.id, c.item])).values()], site.name); return { sections: seen.length ? [{ title: t('exports.photos'), count: seen.length, items: seen }] : [] }; }} />
   );
 }

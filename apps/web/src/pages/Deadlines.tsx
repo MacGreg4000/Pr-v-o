@@ -1,3 +1,4 @@
+import type { Cell } from '@preveo/exports';
 import { addDays, type CodeBook, controlRows, type Deadline, deadlines, resolveLegalRef, urgency } from '@preveo/shared';
 import { Badge, Button, Dialog, Empty, PageHead, Panel, TextField } from '@preveo/ui';
 import { type FormEvent, useMemo, useState } from 'react';
@@ -36,15 +37,24 @@ export default function Deadlines() {
   const [book, setBook] = useState<CodeBook | ''>('');
   const [acting, setActing] = useState<Deadline | 'new' | null>(null);
   if (!data) return <p className="muted">{t('common.loading')}</p>;
+  const toDo = (c: (typeof data.controls)[number]) => c.state !== 'up_to_date' && c.state !== 'no_control';
   const label = (d: Deadline) => d.label ?? t(`deadlines.types.${d.type}`);
   const list = data.list.filter((d) => !book || bookOf(d.ref) === book);
-  const controls = data.controls.filter((c) => c.state !== 'up_to_date' && c.state !== 'no_control' && (!book || c.codeBooks.includes(book)));
+  const controls = data.controls.filter((c) => toDo(c) && (!book || c.codeBooks.includes(book)));
   const editor = isEditor(me.role);
   return (
     <>
       <PageHead title={t('deadlines.title')} sub={t('deadlines.sub')}>
         <ExportButton list="deadlines" title={t('deadlines.title')} columns={[{ label: t('deadlines.label'), width: 34 }, { label: t('inventory.site'), width: 18 }, { label: t('deadlines.dueOn'), width: 12, type: 'date' }, { label: t('common.status'), width: 22 }, { label: t('deadlines.why'), width: 14 }]}
-          rows={() => [...list.map((d) => [label(d), site.name(d.siteId) ?? t('deadlines.company'), d.dueDate, { text: d.missing ? t(`deadlines.missing.${d.missing}`) : t(`actions.${urgency(d.dueDate, data.day, d.reminderDays)}` as 'actions.late'), tone: PRINT_TONE[TONES[urgency(d.dueDate, data.day, d.reminderDays)]] }, d.ref]), ...controls.map((c) => [`${c.type.label} · ${c.item.internalNumber ?? ''} ${c.item.label} · ${c.schedule?.label ?? ''}`, site.name(c.item.siteId) ?? '', c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: c.state === 'overdue' || c.state === 'failed' ? 'critical' as const : 'medium' as const }, c.schedule?.legalRefCode ?? ''])]} />
+          all={[...data.list.map((d) => ({ part: 'company', site: d.siteId, books: [bookOf(d.ref)], tone: TONES[urgency(d.dueDate, data.day, d.reminderDays)], cells: [label(d), site.name(d.siteId) ?? t('deadlines.company'), d.dueDate, { text: d.missing ? t(`deadlines.missing.${d.missing}`) : t(`actions.${urgency(d.dueDate, data.day, d.reminderDays)}` as 'actions.late'), tone: PRINT_TONE[TONES[urgency(d.dueDate, data.day, d.reminderDays)]] }, d.ref] as Cell[] })),
+            ...data.controls.filter(toDo).map((c) => ({ part: 'controls', site: c.item.siteId, books: c.codeBooks, tone: c.state === 'overdue' || c.state === 'failed' ? 'danger' : 'warning', cells: [`${c.type.label} · ${c.item.internalNumber ?? ''} ${c.item.label} · ${c.schedule?.label ?? ''}`, site.name(c.item.siteId) ?? '', c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: c.state === 'overdue' || c.state === 'failed' ? 'critical' : 'medium' }, c.schedule?.legalRefCode ?? ''] as Cell[] }))]}
+          row={(r) => r.cells}
+          filters={[
+            { label: t('exports.part'), of: (r) => [r.part], name: (v) => t(v === 'company' ? 'deadlines.company' : 'deadlines.controls') },
+            { label: t('common.status'), of: (r) => [r.tone], name: (v) => t(v === 'danger' ? 'actions.late' : v === 'warning' ? 'exports.soon' : 'actions.later') },
+            { label: t('inventory.site'), of: (r) => [r.site], name: (v) => site.name(v) ?? '–' },
+            { label: t('books.label'), current: book, of: (r) => r.books, name: (v) => `${v} · ${t(`books.${v as CodeBook}`)}` },
+          ]} />
         {editor && <Button variant="primary" icon="add" onClick={() => setActing('new')}>{t('deadlines.add')}</Button>}
       </PageHead>
       <div className="toolbar">

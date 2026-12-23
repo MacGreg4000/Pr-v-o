@@ -21,7 +21,7 @@ export default function Sites() {
     <>
       <PageHead title={t('sites.title')} sub={t('sites.sub')}>
         {data.length > 0 && <ExportButton list="sites" title={t('sites.title')} columns={[{ label: t('common.name'), width: 24 }, { label: t('sites.type'), width: 14 }, { label: t('sites.address'), width: 34 }, { label: t('sites.contact'), width: 22 }, { label: t('company.phone'), width: 18 }]}
-          rows={() => data.map((s) => [s.name, t(`sites.types.${s.siteType}`), address(s), s.contactName, s.contactPhone])} />}
+          all={data} row={(s) => [s.name, t(`sites.types.${s.siteType}`), address(s), s.contactName, s.contactPhone]} filters={[{ label: t('sites.type'), of: (s) => [s.siteType], name: (v) => t(`sites.types.${v as Site['siteType']}`) }]} />}
         {data.length > 0 && add}
       </PageHead>
       <Panel>
