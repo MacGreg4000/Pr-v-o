@@ -24,7 +24,7 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
 /** Ouvre une page par le menu, puis par son onglet quand la rubrique en compte plusieurs. */
-const GROUP: Record<string, string> = { Actions: 'À faire', Échéances: 'À faire', Sites: 'Entreprise', Équipes: 'Entreprise', Membres: 'Entreprise', Identité: 'Entreprise', 'Délais et checklists': 'Réglages', Import: 'Réglages' };
+const GROUP: Record<string, string> = { Carte: 'Accueil', Actions: 'À faire', Échéances: 'À faire', Sites: 'Entreprise', Équipes: 'Entreprise', Membres: 'Entreprise', Identité: 'Entreprise', 'Délais et checklists': 'Réglages', Import: 'Réglages' };
 async function go(page: Page, name: string) {
   await page.locator('.rail').getByRole('link', { name: name === 'Compte' ? /^Compte, / : (GROUP[name] ?? name), exact: true }).click();
   if (GROUP[name]) await page.getByRole('navigation', { name: 'Pages de cette rubrique' }).getByRole('link', { name, exact: true }).click();
@@ -426,6 +426,42 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('button', { name: 'Fermer' }).click();
     expect(phone.problems).toEqual([]);
     await phone.context.close();
+  });
+  await test.step("carte de l'entreprise : suivre les liens, à traiter, PDF et téléphone", async () => {
+    await go(page, 'Carte');
+    const center = page.locator('.map-center h2');
+    await expect(center).toHaveText('Entreprise Exemple SRL');
+    await noOverflow(page);
+    await shot(page, '31-carte');
+    await page.locator('.map-node', { hasText: /^Actions/ }).click();
+    await expect(center).toHaveText('Actions');
+    await page.locator('.map-node', { hasText: 'Réparer le garde-corps' }).first().click();
+    await expect(center).toHaveText('Réparer le garde-corps');
+    await expect(center).toBeFocused();
+    await page.goBack();
+    await expect(center).toHaveText('Actions');
+    await page.getByRole('button', { name: 'Par site' }).click();
+    await page.locator('.map-node', { hasText: 'Écluse' }).first().click();
+    await expect(page.locator('.map-node', { hasText: /^Visites/ })).toBeVisible();
+    await shot(page, '32-carte-site');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'PDF', exact: true }).click()]);
+    expect(file.suggestedFilename()).toMatch(/^carte-de-l-entreprise-1-1-ecluse-.*\.pdf$/);
+    if (SHOTS) await file.saveAs(`${SHOTS}/carte.pdf`);
+    await page.getByRole('button', { name: 'À traiter seulement' }).click();
+    await expect(page.locator('.map-node:not(.late, .soon, .more)')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Par domaine' }).click();
+    await page.getByRole('button', { name: 'À traiter seulement' }).click();
+    await page.setViewportSize({ width: 1030, height: 760 });
+    await page.getByRole('button', { name: 'Mode sombre' }).click();
+    await noOverflow(page);
+    await shot(page, '34-carte-sombre');
+    await page.getByRole('button', { name: 'Mode clair' }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Déplier Sites' }).click();
+    await expect(page.locator('.map-tall .leaf').first()).toBeVisible();
+    await noOverflow(page);
+    await shot(page, '33-carte-telephone');
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
   await test.step('notifications : clochette, activation et message reçu', async () => {
     await go(page, 'Actions');

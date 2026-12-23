@@ -34,6 +34,7 @@ const Settings = lazy(() => import('./pages/Settings.tsx'));
 const Ai = lazy(() => import('./pages/Ai.tsx'));
 const AiConsent = lazy(() => import('./pages/Ai.tsx').then((m) => ({ default: m.AiConsent })));
 const Import = lazy(() => import('./pages/Import.tsx'));
+const CompanyMap = lazy(() => import('./pages/Map.tsx'));
 const Design = import.meta.env.DEV ? lazy(() => import('./pages/Design.tsx')) : null;
 
 export function App() {
@@ -87,6 +88,7 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/carte" element={<CompanyMap />} />
             <Route path="/visites" element={<Visits />} />
             <Route path="/visites/:id" element={<Visit />} />
             <Route path="/actions" element={<Actions />} />

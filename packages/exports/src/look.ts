@@ -28,13 +28,13 @@ export const lookOf = (id: Identity, width = 595): Look => {
 };
 export const base = (k: Look) => ({ font: 'Inter', fontSize: 9.5, color: k.text, lineHeight: 1.3 });
 
-const svg = (w: number, h: number, body: string, more: Node = {}): Node => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`, width: w, height: h, ...more });
-const xml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+export const svg = (w: number, h: number, body: string, more: Node = {}): Node => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`, width: w, height: h, ...more });
+export const xml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const line = (w: number, color: string, width = 0.6): Node => ({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: w, y2: 0, lineWidth: width, lineColor: color }] });
 export const small = (k: Look, text: string, more: Node = {}): Node => ({ text: text.toUpperCase(), font: 'InterSemi', fontSize: 6.5, color: k.soft, characterSpacing: 0.7, ...more });
 
 /** Largeur approchée d'un texte en Inter demi-gras : pdfmake ne la donne pas, et le texte des pastilles est centré. */
-const textWidth = (text: string, size: number) => [...text].reduce((n, c) => n + (/[iljtfrI.,:;'’| ()]/.test(c) ? 0.33 : /[mwMW]/.test(c) ? 0.88 : /[A-ZÀ-Ý]/.test(c) ? 0.7 : 0.6), 0) * size;
+export const textWidth = (text: string, size: number) => [...text].reduce((n, c) => n + (/[iljtfrI.,:;'’| ()]/.test(c) ? 0.33 : /[mwMW]/.test(c) ? 0.88 : /[A-ZÀ-Ý]/.test(c) ? 0.7 : 0.6), 0) * size;
 export function pill(k: Look, text: string, tone: Tone, more: Node = {}, max = Infinity): Node {
   const [ink, fill] = k.tones[tone], w = Math.ceil(textWidth(text, 7.5) + 14);
   // Trop long pour une pastille : texte coloré, qui passe à la ligne.

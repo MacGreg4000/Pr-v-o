@@ -1,7 +1,7 @@
 import { can, type Role } from '@preveo/shared';
 import type { IconName } from '@preveo/ui';
 
-type Tab = { path: string; label: 'actions' | 'deadlines' | 'sites' | 'teams' | 'members' | 'identity' | 'rules' | 'import' | 'ai' | 'home' | 'visits' | 'inventory'; visible: (role: Role) => boolean };
+type Tab = { path: string; label: 'actions' | 'deadlines' | 'sites' | 'teams' | 'members' | 'identity' | 'rules' | 'import' | 'ai' | 'dashboard' | 'map' | 'visits' | 'inventory'; visible: (role: Role) => boolean };
 export type Group = { label: 'home' | 'visits' | 'todo' | 'inventory' | 'company' | 'settings'; icon: IconName; tabs: Tab[]; end?: true };
 const all = () => true;
 /**
@@ -10,7 +10,7 @@ const all = () => true;
  * Cinq entrées au plus, pour tenir en bas du téléphone et sur un écran d'ordinateur peu haut. « end » : à part, près du compte.
  */
 const navigation: Group[] = [
-  { label: 'home', icon: 'home', tabs: [{ path: '/', label: 'home', visible: all }] },
+  { label: 'home', icon: 'home', tabs: [{ path: '/', label: 'dashboard', visible: all }, { path: '/carte', label: 'map', visible: all }] },
   { label: 'visits', icon: 'visit', tabs: [{ path: '/visites', label: 'visits', visible: all }] },
   { label: 'todo', icon: 'action', tabs: [{ path: '/actions', label: 'actions', visible: all }, { path: '/echeances', label: 'deadlines', visible: all }] },
   { label: 'inventory', icon: 'inventory', tabs: [{ path: '/inventaires', label: 'inventory', visible: all }] },

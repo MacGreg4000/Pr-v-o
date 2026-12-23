@@ -64,3 +64,12 @@ test('liste PDF : les photos des fiches y sont, un état coloré reste du texte 
   writeFileSync(file, toXlsx(list));
   expect(execFileSync('unzip', ['-p', file, 'xl/worksheets/sheet1.xml'], { encoding: 'utf8' })).not.toContain('hyperlink');
 });
+
+test('met la carte sur une seule page en paysage, même haute', async () => {
+  const { toMapPdf } = await import('../src/map.ts');
+  const box = (title: string) => ({ title, sub: 'Atelier & <Nord>', tone: 'critical' as const });
+  const branches = Array.from({ length: 8 }, (_, i) => ({ ...box(`Branche ${i} au titre beaucoup trop long pour tenir dans sa case`), leaves: [box('Un'), box('Deux')], more: '+ 4 autres' }));
+  const pdf = Buffer.from(await (await toMapPdf({ identity: { name: 'Entreprise Exemple SRL', lines: ['Bruxelles'], footer: null, color: '#0b827a', logo: null }, title: 'Carte', subtitle: 'Exemple', center: box('Entreprise Exemple SRL'), branches, legend: [{ label: 'En retard', tone: 'critical' }], note: 'Note', empty: 'Rien' })).arrayBuffer()).toString('latin1');
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
+  expect(pdf).toContain('841.89 595.28');
+});

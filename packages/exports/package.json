@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./map": "./src/map.ts",
     "./pdf": "./src/pdf.ts",
     "./report": "./src/report.ts"
   },

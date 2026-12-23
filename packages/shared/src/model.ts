@@ -109,8 +109,8 @@ export const unitCreateSchema = z.object({
 });
 export const unitUpdateSchema = unitCreateSchema.omit({ managerUserId: true }).extend({ managerUserId: uuid.nullable() }).partial();
 export const memberUnitSchema = z.object({ unitId: uuid.nullable(), jobTitle: optional(80).default(null) });
-export type ExportList = 'members' | 'sites' | 'teams' | 'visits' | 'findings' | 'actions' | 'deadlines' | 'inventory' | 'reports';
-export const exportLogSchema = z.object({ list: z.enum(['members', 'sites', 'teams', 'visits', 'findings', 'actions', 'deadlines', 'inventory', 'reports']), format: z.enum(['pdf', 'xlsx', 'csv']) });
+export type ExportList = 'members' | 'sites' | 'teams' | 'visits' | 'findings' | 'actions' | 'deadlines' | 'inventory' | 'reports' | 'map';
+export const exportLogSchema = z.object({ list: z.enum(['members', 'sites', 'teams', 'visits', 'findings', 'actions', 'deadlines', 'inventory', 'reports', 'map']), format: z.enum(['pdf', 'xlsx', 'csv']) });
 
 /* ---- Réponses de l'API ---- */
 export type Me = {
