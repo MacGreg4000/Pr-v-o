@@ -1,4 +1,4 @@
-import { Button, Checkbox, Notice, TextField } from '@preveo/ui';
+import { Button, Checkbox, Icon, Notice, TextField } from '@preveo/ui';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cover } from '../lib/Cover.tsx';
@@ -39,41 +39,47 @@ export function Login() {
   };
   const forgot = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api('POST', '/auth/forgot', { email }); go('sent'); }); };
   const back = <Button variant="link" onClick={() => go('password')}>{t('common.back')}</Button>;
-  const emailField = <TextField label={t('common.email')} type="email" value={email} onChange={setEmail} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />;
+  const emailField = <div className="with-icon"><Icon name="mail" size={22} /><TextField label={t('common.email')} type="email" value={email} onChange={setEmail} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required /></div>;
+  const heading = (title: string, sub?: string) => <div className="cover-title"><h1>{title}</h1>{sub && <p className="muted">{sub}</p>}</div>;
+  const submit = (label: string) => <button type="submit" className="cover-go" disabled={busy} aria-busy={busy}><span><Icon name="arrow" size={26} /></span>{label}</button>;
+  const forgetting = step === 'forgot' || step === 'sent';
+  const tabs = step !== 'code' && (
+    <div className="cover-tabs">
+      <button type="button" aria-pressed={!forgetting} onClick={() => go('password')}>{t('login.tab')}</button>
+      <button type="button" aria-pressed={forgetting} onClick={() => go('forgot')}>{t('login.forgot')}</button>
+    </div>
+  );
 
   return (
-    <Cover>
+    <Cover busy={busy} tabs={tabs}>
       {step === 'password' && (
         <form className="stack" onSubmit={signIn}>
-          <h1>{t('login.title')}</h1>
+          {heading(t('login.title'), t('login.sub'))}
           {emailField}
-          <PasswordField label={t('common.password')} value={password} onChange={setPassword} autoComplete="current-password" />
+          <div className="with-icon"><Icon name="lock" size={22} /><PasswordField label={t('common.password')} value={password} onChange={setPassword} autoComplete="current-password" /></div>
           <Checkbox label={t('login.shared')} checked={sharedDevice} onChange={setShared} />
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button variant="primary" type="submit" busy={busy}>{t('login.submit')}</Button>
-          <div><Button variant="link" onClick={() => go('forgot')}>{t('login.forgot')}</Button></div>
+          {submit(t('login.submit'))}
         </form>
       )}
       {step === 'code' && (
         <form className="stack" onSubmit={signIn}>
-          <h1>{t('login.codeTitle')}</h1>
-          <p className="muted">{t('login.codeHelp')}</p>
+          {heading(t('login.codeTitle'), t('login.codeHelp'))}
           <TextField label={t('login.code')} className="input code" value={code} onChange={setCode} autoComplete="one-time-code" inputMode="numeric" autoFocus required />
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button variant="primary" type="submit" busy={busy}>{t('login.validate')}</Button>
-          <div>{back}</div>
+          {submit(t('login.validate'))}
+          <div className="cover-back">{back}</div>
         </form>
       )}
       {step === 'forgot' && (
         <form className="stack" onSubmit={forgot}>
-          <h1>{t('login.forgotTitle')}</h1>
+          {heading(t('login.forgotTitle'), t('login.forgotSub'))}
           {emailField}
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button variant="primary" type="submit" busy={busy}>{t('login.forgotSubmit')}</Button>
-          <div>{back}</div>
+          {submit(t('login.forgotSubmit'))}
         </form>
       )}
-      {step === 'sent' && <div className="stack"><h1>{t('login.sentTitle')}</h1><p>{t('login.sent')}</p><div>{back}</div></div>}
+      {step === 'sent' && heading(t('login.sentTitle'), t('login.sent'))}
     </Cover>
   );
 }

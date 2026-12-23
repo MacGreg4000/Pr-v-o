@@ -65,6 +65,7 @@ Journal des décisions. Ajouter une ligne à chaque choix structurant. La versio
 | D57 | L'envoi d'e-mails reste généraliste : n'importe quel fournisseur SMTP, réglé dans `.env`. Rien de propre à Microsoft ou à Google | L'app sera installée chez des clients différents |
 | D58 | PDF refaits dans l'esprit de BTP-Report : bloc de titre à la couleur de l'entreprise, répartition en chiffres, fiches numérotées avec leurs photos sans recadrage. Une seule mise en page pour les listes et les rapports. Une photo absente du PDF est annoncée dans la fiche. Remplace D52 | Demande de Grégory du 23/12/2026 : photos absentes, style trop pauvre | Tableau seul, D52 |
 | D59 | Les photos des constats partent vers le serveur avant la clôture de la visite, qui n'accepte plus de photo ensuite | Défaut trouvé le 23/12/2026 : photos prises juste avant l'émission, ou hors réseau, refusées | Accepter des photos après la clôture |
+| D60 | Page de connexion en relief doux (creusé et bombé), dans la couleur dominante ; pas d'onglet « S'inscrire », car l'accès se fait par invitation. Déconnexion toujours visible : en haut à droite sur ordinateur, dans « Plus » et « Compte » sur téléphone | Demande de Grégory du 23/12/2026 | Icône sans nom dans la barre |
 
 ## Points ouverts
 

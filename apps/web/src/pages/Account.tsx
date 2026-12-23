@@ -27,7 +27,7 @@ export function Account() {
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
-      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><LogoutButton plain /></PageHead>
+      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><LogoutButton /></PageHead>
       <div className="grid">
         <Panel title={t('account.profile')}><form className="stack" onSubmit={saveProfile}>
           <TextField label={t('link.fullName')} value={fullName} onChange={setFullName} autoComplete="name" required />

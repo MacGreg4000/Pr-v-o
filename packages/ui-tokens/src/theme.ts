@@ -66,9 +66,14 @@ export function themeVariables(b: Pick<Brand, 'color' | 'second' | 'gradientShif
     '--shadow': both(`0 12px 34px ${tone(0.45, 0.13, 0.15)}`, '0 12px 34px rgb(0 0 0 / .32)'),
     '--shadow-accent': `0 8px 20px ${accent(0.34)}`,
     '--shadow-pop': '0 24px 60px rgb(5 12 35 / .3)',
+    // Relief doux de la page de connexion : une seule matière, creusée ou bombée par ses ombres.
+    '--soft': both(tone(0.925, 0.014), tone(0.25, 0.04)),
+    '--soft-hi': both('rgb(255 255 255 / .9)', tone(0.45, 0.06, 0.3)), '--soft-lo': both(tone(0.55, 0.06, 0.32), 'rgb(0 0 0 / .5)'),
+    '--soft-out': '-12px -12px 28px var(--soft-hi), 14px 14px 34px var(--soft-lo)', '--soft-out-s': '-4px -4px 9px var(--soft-hi), 4px 4px 10px var(--soft-lo)',
+    '--soft-in': 'inset 4px 4px 9px var(--soft-lo), inset -4px -4px 9px var(--soft-hi)',
     '--overlay': tone(0.15, 0.04, 0.5),
     '--font': b.font,
-    '--radius-s': px(12, b.radius), '--radius-m': px(16, b.radius), '--radius-l': px(22, b.radius), '--radius-xl': px(28, b.radius), '--radius-pill': b.radius > 0.3 ? '999px' : px(12, b.radius),
+    '--radius-s': px(12, b.radius), '--radius-m': px(16, b.radius), '--radius-l': px(22, b.radius), '--radius-xl': px(28, b.radius), '--radius-cover': px(44, b.radius), '--radius-field': px(32, b.radius), '--radius-pill': b.radius > 0.3 ? '999px' : px(12, b.radius),
     '--space-1': px(4, b.density), '--space-2': px(8, b.density), '--space-3': px(14, b.density), '--space-4': px(20, b.density), '--space-5': px(32, b.density),
   };
 }

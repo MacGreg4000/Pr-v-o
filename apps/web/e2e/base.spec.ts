@@ -37,7 +37,7 @@ const noOverflow = async (page: Page) => {
 test('de la première connexion aux exports', async ({ browser }) => {
   const { page, problems } = await open(browser);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
   // Aucun nom de membre ni d'entreprise avant la connexion.
   expect(await page.locator('body').innerText()).not.toMatch(/Claire|Karim|Sophie|Marc|Entreprise Exemple/);
   await shot(page, '01-connexion');
@@ -177,7 +177,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await guest.page.getByLabel('Nouveau mot de passe').fill('phrase-de-lina-2027');
     await guest.page.getByRole('button', { name: 'Enregistrer mon mot de passe' }).click();
     await guest.page.getByRole('button', { name: 'Aller à la connexion' }).click();
-    await expect(guest.page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+    await expect(guest.page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
     await noOverflow(guest.page);
     await shot(guest.page, '13-telephone-connexion');
     await signIn(guest.page, 'lina.t@exemple.test', 'phrase-de-lina-2027');
@@ -204,9 +204,15 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('nouvelle connexion avec un code de secours', async () => {
+    // Écran bas : la déconnexion reste visible et le menu ne dépasse pas.
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.account')).toBeInViewport({ ratio: 1 });
+    await shot(page, '24-ecran-bas');
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     // La déconnexion envoie d'abord ce qui attend sur l'appareil.
-    await expect(page.getByRole('heading', { name: 'Se connecter' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
     await signIn(page, ADMIN);
     await page.getByLabel('Code', { exact: true }).fill(recovery[0]!);
     await shot(page, '11-connexion-code');
@@ -285,6 +291,9 @@ test('de la première connexion aux exports', async ({ browser }) => {
     const p = phone.page;
     await signIn(p, 'karim.b@exemple.test');
     await expect(p.getByRole('heading', { name: 'Bonjour, Karim' })).toBeVisible();
+    await go(p, 'Plus');
+    await expect(p.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/25-plus.png`, fullPage: true });
     await go(p, 'Actions');
     const dialog = p.getByRole('dialog');
     await p.getByRole('button', { name: 'Nouvelle action' }).click();

@@ -5,7 +5,7 @@ export const fr = {
   },
   tagline: 'La prévention de votre entreprise, au même endroit.',
   login: {
-    title: 'Se connecter', submit: 'Se connecter', show: 'Afficher', hide: 'Masquer', shared: 'Ordinateur partagé : ne rien garder ici', forgot: 'Mot de passe oublié ?',
+    title: 'Bienvenue', sub: 'Connectez-vous à votre espace', tab: 'Connexion', forgotSub: 'Un lien vous sera envoyé par e-mail.', submit: 'Se connecter', show: 'Afficher', hide: 'Masquer', shared: 'Ordinateur partagé : ne rien garder ici', forgot: 'Mot de passe oublié',
     codeTitle: 'Code de vérification', codeHelp: "Ouvrez votre application d'authentification et tapez le code à 6 chiffres. Vous pouvez aussi utiliser un code de secours.", code: 'Code', validate: 'Valider',
     forgotTitle: 'Mot de passe oublié', forgotSubmit: 'Recevoir un lien', sentTitle: 'Vérifiez vos e-mails', sent: "Si un compte existe pour cette adresse, un lien valable 30 minutes vient d'être envoyé.",
   },

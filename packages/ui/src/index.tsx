@@ -35,6 +35,8 @@ const PATHS = {
   cloud: 'M7 18h10a4 4 0 0 0 .500-7.970A6 6 0 0 0 6.100 9.100 4.500 4.500 0 0 0 7 18z',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6',
   back: 'M15 5l-7 7 7 7',
+  lock: 'M6 11h12v10H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11M12 15v2',
+  mail: 'M3 6h18v13H3zM3 7.500l9 6.500 9-6.500',
   bell: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4M12 3v2',
 };
 export type IconName = keyof typeof PATHS;

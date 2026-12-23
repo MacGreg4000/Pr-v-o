@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { NotificationList } from '@preveo/shared';
 import type { FastifyInstance } from 'fastify';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, inject, test, vi } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { connect, withContext } from '../src/db/client.ts';
@@ -49,6 +49,8 @@ beforeAll(async () => {
   const passwordHash = await hashPassword(PASSWORD);
   for (const n of ['admin', 'worker', 'stranger']) id[n] = (await conn.db.insert(users).values({ email: mail(n), fullName: n, passwordHash }).returning())[0]!.id;
   org = await createOrganization(conn.db, { name: 'Cloche', adminUserId: id.admin! });
+  // Le test des rappels, lancé en parallèle sur la même base, simule des matins d'octobre 2027 pour toutes les entreprises : celle-ci les a déjà vus.
+  await withContext(conn.db, { organizationId: org.organizationId }, (tx) => tx.execute(sql`insert into reminders_sent (organization_id, recipient, key) select ${org.organizationId}::uuid, 'app', 'passage/' || to_char(d, 'YYYY-MM-DD') from generate_series('2027-10-01'::date, '2027-10-31', '1 day') d`));
   other = await createOrganization(conn.db, { name: 'Ailleurs', adminUserId: id.stranger! });
   await withContext(conn.db, { organizationId: org.organizationId }, (tx) => tx.insert(organizationMembers).values({ organizationId: org.organizationId, userId: id.worker!, role: 'contributor', scope: 'all' }));
   [admin, worker, stranger] = [await as('admin'), await as('worker'), await as('stranger')];
