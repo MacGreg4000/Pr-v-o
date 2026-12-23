@@ -237,7 +237,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   await test.step('mode sombre, couleurs et accès rapides', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-    for (const [name, color] of [['Orange', '#c2410c'], ['Violet', '#6d3fe0'], ['Graphite', '#475569'], ['Bleu', '#1f6bff']] as const) {
+    for (const [name, color] of [['Orange', '#c2410c'], ['Violet', '#6d3fe0'], ['Graphite', '#475569'], ['Bleu', '#1f6bff'], ['Bleu canard', '#0b827a']] as const) {
       await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
       await page.getByRole('group', { name: 'Couleur principale' }).getByRole('button', { name, exact: true }).click();
       await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe(color);

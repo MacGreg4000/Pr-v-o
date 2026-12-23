@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'prompt',
       manifest: {
         name: brand.appName, short_name: brand.appName, lang: 'fr', start_url: '/', display: 'standalone',
-        theme_color: brand.color, background_color: brand.color,
-        icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })),
+        theme_color: brand.color, background_color: brand.night,
+        icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })).concat({ src: '/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
       },
       // Jamais de réponse de l'API en cache ; le moteur PDF est chargé à la demande.
       workbox: { navigateFallbackDenylist: [/^\/api/, /^\/mcp/, /^\/\.well-known/], globIgnores: ['**/pdf-*.js', 'push-sw.js'], importScripts: ['push-sw.js'], runtimeCaching: [] },

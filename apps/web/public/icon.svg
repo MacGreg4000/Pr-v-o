@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Icône application Conseiller en Prévention">
+  <defs>
+    <!-- Deep anthracite squircle background -->
+    <linearGradient id="bgGrad" x1="120" y1="0" x2="904" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E2530"/>
+      <stop offset="52%" stop-color="#131820"/>
+      <stop offset="100%" stop-color="#0B0F15"/>
+    </linearGradient>
+
+    <!-- Soft ambient radial glow behind symbol -->
+    <radialGradient id="ambientGlow" cx="512" cy="480" r="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.22"/>
+      <stop offset="48%" stop-color="#0EA5E9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0B0F15" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Delicate top-edge studio lighting -->
+    <radialGradient id="topLight" cx="512" cy="0" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Outer squircle glass rim -->
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.30"/>
+      <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <!-- Outer sculpted shield gradient (soft cyan-teal -> sky blue) -->
+    <linearGradient id="shieldLeftGrad" x1="250" y1="190" x2="512" y2="835" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#99F6E4"/>
+      <stop offset="38%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+
+    <linearGradient id="shieldRightGrad" x1="512" y1="190" x2="774" y2="835" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="48%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+
+    <!-- Smooth top-left light wash (no hard edge) -->
+    <radialGradient id="shieldSheen" cx="310" cy="215" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#CCFBF1" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Inner dark slate surface inside shield -->
+    <linearGradient id="innerLeftGrad" x1="300" y1="260" x2="512" y2="775" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#19232F"/>
+      <stop offset="100%" stop-color="#0F161F"/>
+    </linearGradient>
+
+    <linearGradient id="innerRightGrad" x1="512" y1="260" x2="724" y2="775" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131B26"/>
+      <stop offset="100%" stop-color="#0B1018"/>
+    </linearGradient>
+
+    <!-- Crisp subtle specular highlight stroke on outer shield -->
+    <linearGradient id="shieldStrokeGrad" x1="248" y1="200" x2="776" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="45%" stop-color="#99F6E4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.10"/>
+    </linearGradient>
+
+    <!-- Checkmark luminous white-cyan gradient -->
+    <linearGradient id="checkGrad" x1="477" y1="576" x2="653" y2="394" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#F0FDFA"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+
+    <!-- Cross-compatible soft shadow for shield -->
+    <filter id="shieldShadow" x="-20%" y="-15%" width="140%" height="145%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="24" result="blur"/>
+      <feOffset in="blur" dx="0" dy="24" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.58" result="shadowColor"/>
+      <feComposite in="shadowColor" in2="offsetBlur" operator="in" result="dropShadow"/>
+      <feMerge>
+        <feMergeNode in="dropShadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Cross-compatible subtle shadow for checkmark -->
+    <filter id="checkShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="12" result="blur"/>
+      <feOffset in="blur" dx="0" dy="10" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.45" result="shadowColor"/>
+      <feComposite in="shadowColor" in2="offsetBlur" operator="in" result="dropShadow"/>
+      <feMerge>
+        <feMergeNode in="dropShadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Minimal architectural grid -->
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#94A3B8" stroke-width="1" stroke-opacity="0.038"/>
+    </pattern>
+
+    <clipPath id="squircleClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228"/>
+    </clipPath>
+
+    <clipPath id="outerShieldClip">
+      <path d="M512 182
+               C583 224 667 248 762 254
+               C778 255 790 268 790 284
+               L790 462
+               C790 632 691 759 525 836
+               C517 840 507 840 499 836
+               C333 759 234 632 234 462
+               L234 284
+               C234 268 246 255 262 254
+               C357 248 441 224 512 182 Z"/>
+    </clipPath>
+
+    <clipPath id="innerShieldClip">
+      <path d="M512 228
+               C573 263 647 284 734 291
+               C743 292 750 299 750 308
+               L750 462
+               C750 611 664 723 519 791
+               C514 793 510 793 505 791
+               C360 723 274 611 274 462
+               L274 308
+               C274 299 281 292 290 291
+               C377 284 451 263 512 228 Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#squircleClip)">
+    <!-- Background layers -->
+    <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+    <rect width="1024" height="1024" fill="url(#grid)"/>
+    <rect width="1024" height="1024" fill="url(#ambientGlow)"/>
+    <rect width="1024" height="1024" fill="url(#topLight)"/>
+
+    <!-- Faint precision circles (vigilance / prévention) -->
+    <circle cx="512" cy="500" r="378" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-opacity="0.08"/>
+    <circle cx="512" cy="500" r="438" fill="none" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.045"/>
+
+    <!-- Sculpted Shield -->
+    <g filter="url(#shieldShadow)">
+      <!-- Two-tone vertical facet outer shield -->
+      <g clip-path="url(#outerShieldClip)">
+        <rect x="224" y="170" width="288" height="680" fill="url(#shieldLeftGrad)"/>
+        <rect x="512" y="170" width="288" height="680" fill="url(#shieldRightGrad)"/>
+        <rect x="224" y="170" width="576" height="680" fill="url(#shieldSheen)"/>
+      </g>
+
+      <!-- Crisp hairline highlight edge on outer shield -->
+      <path d="M512 184
+               C582 225 666 249 761 255
+               C776 256 788 269 788 284
+               L788 462
+               C788 631 690 757 525 834
+               C517 838 507 838 499 834
+               C334 757 236 631 236 462
+               L236 284
+               C236 269 248 256 263 255
+               C358 249 442 225 512 184 Z"
+            fill="none" stroke="url(#shieldStrokeGrad)" stroke-width="3.5"/>
+
+      <!-- Dark anthracite recessed interior shield (uniform bezel) -->
+      <g clip-path="url(#innerShieldClip)">
+        <rect x="268" y="220" width="244" height="585" fill="url(#innerLeftGrad)"/>
+        <rect x="512" y="220" width="244" height="585" fill="url(#innerRightGrad)"/>
+      </g>
+
+      <!-- Subtle inner bevel line separating bezel from cavity -->
+      <path d="M512 228
+               C573 263 647 284 734 291
+               C743 292 750 299 750 308
+               L750 462
+               C750 611 664 723 519 791
+               C514 793 510 793 505 791
+               C360 723 274 611 274 462
+               L274 308
+               C274 299 281 292 290 291
+               C377 284 451 263 512 228 Z"
+            fill="none" stroke="#0B1219" stroke-width="5" stroke-opacity="0.65"/>
+      <path d="M512 230
+               C573 265 646 286 732 293
+               C741 294 748 300 748 309
+               L748 462
+               C748 610 662 721 519 789
+               C514 791 510 791 505 789
+               C362 721 276 610 276 462
+               L276 309
+               C276 300 283 294 292 293
+               C378 286 451 265 512 230 Z"
+            fill="none" stroke="#5EEAD4" stroke-width="1.5" stroke-opacity="0.20"/>
+    </g>
+
+    <!-- Optically centered geometric checkmark -->
+    <g filter="url(#checkShadow)">
+      <path d="M383 492 L467 576 L641 394"
+            fill="none"
+            stroke="url(#checkGrad)"
+            stroke-width="64"
+            stroke-linecap="round"
+            stroke-linejoin="round"/>
+    </g>
+
+    <!-- Outer squircle glass rim -->
+    <rect x="2" y="2" width="1020" height="1020" rx="226" fill="none" stroke="url(#rimGrad)" stroke-width="4"/>
+  </g>
+</svg>

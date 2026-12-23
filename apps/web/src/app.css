@@ -1,12 +1,11 @@
 /* Mise en page de l'app, reprise d'OpenBTP. Les couleurs, polices, rayons et espaces viennent du thème. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--page); }
 .center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; }
-.mark-tile { display: grid; place-items: center; flex: none; border-radius: var(--radius-m); background: var(--gradient); box-shadow: var(--shadow-accent); }
-.mark-tile svg { fill: var(--on-brand); }
+.mark { display: block; flex: none; border-radius: var(--radius-m); }
 
 .cover { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 26px; padding: calc(24px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); background: var(--soft); }
 .cover-top { width: min(420px, 100%); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; }
-.wordmark { font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.wordmark { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
 .cover-switch { position: relative; width: 76px; height: 44px; padding: 4px; border: 0; border-radius: var(--radius-pill); background: var(--soft); box-shadow: var(--soft-in); color: var(--accent); cursor: pointer; }
 .cover-switch span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--soft); box-shadow: var(--soft-out-s); }
 .cover-switch[aria-checked=true] span { transform: translateX(32px); }
@@ -18,9 +17,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .cover-ring { position: relative; justify-self: center; width: 144px; height: 144px; margin: 4px 0; display: grid; place-items: center; border-radius: 50%; box-shadow: var(--soft-out); }
 button.cover-ring { padding: 0; border: 0; background: var(--soft); color: var(--accent); cursor: pointer; }
 button.cover-ring:active { box-shadow: var(--soft-out-s); }
-.cover-ring > svg { position: absolute; inset: 0; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+.cover-ring > svg { position: absolute; inset: 0; fill: none; stroke: url(#ring); stroke-width: 4; stroke-linecap: round; }
 .cover-ring > span { display: grid; place-items: center; width: 94px; height: 94px; border-radius: 50%; box-shadow: var(--soft-in); }
-div.cover-ring > span svg { fill: var(--ink); }
+.cover-ring > span img { width: auto; height: 60px; }
+.glow-1 { stop-color: var(--glow-1); }
+.glow-2 { stop-color: var(--glow-2); }
 .cover-ring[data-busy] circle { stroke-dasharray: 30 70; }
 .cover-title { display: grid; gap: 6px; text-align: center; }
 .cover-card h1 { font-size: 27px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
@@ -39,6 +40,7 @@ div.cover-ring > span svg { fill: var(--ink); }
 .cover-card .password .input { padding-right: 100px; }
 .cover-card .password button { top: 10px; right: 10px; }
 .cover-card .check { justify-content: center; font-size: 14px; color: var(--muted); }
+.cover-card .check input:not(:checked) { background: var(--soft); box-shadow: var(--soft-in); }
 .cover-go { justify-self: center; display: grid; justify-items: center; gap: 10px; padding: 4px 16px; border: 0; background: none; font-weight: 600; cursor: pointer; }
 .cover-go span { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; color: var(--on-brand); background: var(--gradient-text); box-shadow: var(--soft-out-s); }
 .cover-go:active span { filter: brightness(.92); }
@@ -55,6 +57,7 @@ div.cover-ring > span svg { fill: var(--ink); }
   .cover-card form.stack { gap: 12px; }
   .cover-ring { width: 116px; height: 116px; }
   .cover-ring > span { width: 76px; height: 76px; }
+  .cover-ring > span img { height: 48px; }
   .cover-go span { width: 62px; height: 62px; }
   .cover-go { gap: 6px; }
 }

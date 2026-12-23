@@ -121,7 +121,7 @@ export function reminderMail(d: Digest, company: { name: string; brandColor: str
   const foot = d.member ? `Pour ne plus recevoir ces rappels : ${origin}/compte` : `Ces actions vous ont été confiées par ${company.name}. Une erreur ? Répondez à la personne qui vous suit dans cette entreprise.`;
   const more = (n: number) => (n > MAX_LINES ? `et ${n - MAX_LINES} autre${n - MAX_LINES > 1 ? 's' : ''}` : '');
   const text = [hello, '', intro, ...d.sections.flatMap((x) => ['', x.title.toUpperCase(), ...x.lines.slice(0, MAX_LINES).map((l) => `- ${l.late ? '[EN RETARD] ' : ''}${l.text} (${l.detail})`), ...(more(x.lines.length) ? [more(x.lines.length)] : []), ...(x.path ? [`${origin}${x.path}`] : [])]), '', foot].join('\n');
-  const color = company.brandColor ?? '#1f6bff', td = 'padding:10px 0;border-bottom:1px solid #e5e7eb';
+  const color = company.brandColor ?? '#0b827a', td = 'padding:10px 0;border-bottom:1px solid #e5e7eb';
   const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,sans-serif;color:#111827;font-size:15px;line-height:1.5">
 <table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#ffffff;border-top:4px solid ${color}"><tr><td style="padding:24px">
 <p style="margin:0 0 4px;font-size:18px;font-weight:bold">${escape(hello)}</p><p style="margin:0">${escape(intro)}</p>

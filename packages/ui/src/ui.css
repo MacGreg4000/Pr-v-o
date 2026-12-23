@@ -38,7 +38,13 @@ a { color: var(--accent); }
 .note { font-size: 13px; color: var(--muted); }
 .note.error { color: var(--danger); font-weight: 600; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
-.check input { width: 20px; height: 20px; accent-color: var(--brand); flex: none; }
+.check input { appearance: none; display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin: 0; border: 1px solid var(--field-line); border-radius: var(--radius-check); background: var(--field); cursor: pointer; }
+.check input::before { content: ''; width: 14px; height: 14px; background: var(--on-brand); clip-path: polygon(12% 47%, 0 60%, 38% 94%, 100% 24%, 87% 12%, 37% 69%); transform: scale(0); }
+.check input:checked { border-color: transparent; background: var(--gradient-text); }
+.check input:checked::before { transform: scale(1); }
+.check input:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .check input::before { transition: transform .15s ease-out; } }
+@media (forced-colors: active) { .check input { appearance: auto; } .check input::before { content: none; } }
 
 .panel { min-width: 0; padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; border: 1px solid var(--border); border-radius: var(--radius-l); background: linear-gradient(180deg, var(--card-shine), transparent 38%), var(--card-color); box-shadow: var(--shadow); }
 .panel > header { display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; flex-wrap: wrap; }
