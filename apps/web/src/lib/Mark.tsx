@@ -5,5 +5,5 @@ export const Themed = ({ name, size }: { name: 'icon' | 'shield'; size?: number 
     <img className="on-dark" src={`/${name}.svg`} width={size} height={size} alt="" />
   </>
 );
-/** Icône de l'app. Celle de l'écran d'accueil du téléphone reste la version sombre (public/icon.svg). */
+/** Icône de l'app. L'écran d'accueil du téléphone et l'onglet du navigateur ont la version claire. */
 export const Mark = ({ size = 44 }: { size?: number }) => <span className="mark"><Themed name="icon" size={size} /></span>;
