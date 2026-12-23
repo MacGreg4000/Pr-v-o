@@ -38,7 +38,7 @@ L'ordre est l'ordre de réalisation. Détails fonctionnels : `MODULES_V1.md`. Ch
 - [ ] **V1-8** Import de départ (module 10), à partir de `Kit import IA/4-verifier-import.mjs` — CA : vrais documents d'un pilote importés, « À trier » vidé en moins d'une heure *Codé (D49), testé sur l'exemple du kit.*
 - [ ] **V1-9** Tableaux de bord par rôle, réglables par personne, et filtre par livre du Code partout (module 11) — CA : chaque chiffre égal à sa liste *Première version codée, à peaufiner.*
 - [ ] **V1-10** Hiérarchie et remontée des retards (module 13) *Arbre et remontée par e-mail faits.*
-- [ ] **V1-11** Exports PDF et tableur de toutes les listes et checklists (module 14) *En cours : moteur fait, branché sur sites, membres et équipes.*
+- [ ] **V1-11** Exports PDF et tableur de toutes les listes et checklists (module 14) *Codé : toutes les listes, avec photos pour les actions et les inventaires.*
 - [ ] **V1-13** Connexion d'une IA externe par MCP (module 15), après visites, rapports, actions et échéances ; à faire avant V1-12 — CA : ceux du module 15, essayés avec au moins deux IA *Codé (D47) ; essai avec deux IA à faire, nécessite l'adresse HTTPS du NAS.*
 - [ ] **V1-12** Avant le pilote : VPS européen, DPA, restauration testée, purge, export complet des données d'une entreprise, relecture juridique
 

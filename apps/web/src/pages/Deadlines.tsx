@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useCached, useRows, useWrite } from '../data/store.tsx';
 import { isEditor, useSites } from '../lib/access.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
+import { PRINT_TONE } from '../lib/reports.ts';
 import { shortDate, today } from '../lib/format.ts';
 import { useReady } from '../lib/session.tsx';
 import { bookOf } from '@preveo/shared';
@@ -43,7 +44,7 @@ export default function Deadlines() {
     <>
       <PageHead title={t('deadlines.title')} sub={t('deadlines.sub')}>
         <ExportButton list="deadlines" title={t('deadlines.title')} columns={[{ label: t('deadlines.label'), width: 34 }, { label: t('inventory.site'), width: 18 }, { label: t('deadlines.dueOn'), width: 12, type: 'date' }, { label: t('common.status'), width: 22 }, { label: t('deadlines.why'), width: 14 }]}
-          rows={() => [...list.map((d) => [label(d), site.name(d.siteId) ?? t('deadlines.company'), d.dueDate, d.missing ? t(`deadlines.missing.${d.missing}`) : t(`actions.${urgency(d.dueDate, data.day, d.reminderDays)}` as 'actions.late'), d.ref]), ...controls.map((c) => [`${c.type.label} · ${c.item.internalNumber ?? ''} ${c.item.label} · ${c.schedule?.label ?? ''}`, site.name(c.item.siteId) ?? '', c.nextDueOn, t(`inventory.states.${c.state}`), c.schedule?.legalRefCode ?? ''])]} />
+          rows={() => [...list.map((d) => [label(d), site.name(d.siteId) ?? t('deadlines.company'), d.dueDate, { text: d.missing ? t(`deadlines.missing.${d.missing}`) : t(`actions.${urgency(d.dueDate, data.day, d.reminderDays)}` as 'actions.late'), tone: PRINT_TONE[TONES[urgency(d.dueDate, data.day, d.reminderDays)]] }, d.ref]), ...controls.map((c) => [`${c.type.label} · ${c.item.internalNumber ?? ''} ${c.item.label} · ${c.schedule?.label ?? ''}`, site.name(c.item.siteId) ?? '', c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: c.state === 'overdue' || c.state === 'failed' ? 'critical' as const : 'medium' as const }, c.schedule?.legalRefCode ?? ''])]} />
         {editor && <Button variant="primary" icon="add" onClick={() => setActing('new')}>{t('deadlines.add')}</Button>}
       </PageHead>
       <div className="toolbar">

@@ -1,9 +1,11 @@
+import type { PrintTone } from '@preveo/ui-tokens';
+
 /** Une seule définition de colonnes par liste, pour les trois formats. */
-export type Cell = string | number | { text: string; link: string } | null;
+export type Cell = string | number | { text: string; link: string } | { text: string; tone: PrintTone } | null;
 export type SheetColumn = { label: string; width: number; type?: 'text' | 'date' | 'number' };
-export type Identity = { name: string; lines: string[]; footer: string | null; color: string; logo: string | null };
+export type Identity = { name: string; lines: string[]; footer: string | null; color: string; second?: string | null; logo: string | null };
 export type Sheet = {
-  title: string; subtitle: string; columns: SheetColumn[];
+  title: string; subtitle: string; /** Titre du tableau dans le PDF. */ listTitle?: string; columns: SheetColumn[];
   /** Dates au format AAAA-MM-JJ. */
   rows: Cell[][];
   info: [string, string][]; identity: Identity;

@@ -213,7 +213,7 @@ function IssueDialog({ visit, onClose }: { visit: VisitRow; onClose: () => void 
   const actions = useRows('actions');
   const reports = useRows('visitReports');
   const { byId } = useSites();
-  const { people } = usePeople();
+  const { people, name } = usePeople();
   const write = useWrite();
   const [sign, setSign] = useState(false);
   const [signer, setSigner] = useState({ name: '', role: '' });
@@ -232,7 +232,7 @@ function IssueDialog({ visit, onClose }: { visit: VisitRow; onClose: () => void 
       const books = [...new Set([...visit.codeBooks, ...mine.flatMap((f) => f.codeBooks), ...visit.checklistSnapshot.filter((i) => visit.checklistAnswers[i.key] === 'nok').flatMap((i) => i.codeBooks)])].sort();
       const final = { ...visit, codeBooks: books as CodeBook[], status: 'completed' as const };
       const quality = people.find((p) => p.userId === me.user.id)?.jobTitle ?? t(`roles.${me.role}`);
-      const pdf = await visitReportPdf({ t, engine, me, company, site: byId(visit.siteId) }, { visit: final, findings: mine, actions: (actions ?? []).filter((a) => mine.some((f) => f.id === a.findingId)), author: me.user.fullName, quality, version, signature: sign && signer.name ? { ...signer, image } : null });
+      const pdf = await visitReportPdf({ t, engine, me, company, site: byId(visit.siteId) }, { visit: final, findings: mine, actions: (actions ?? []).filter((a) => mine.some((f) => f.id === a.findingId)), who: (a) => name(a.assigneeUserId) ?? a.assigneeName ?? '', author: me.user.fullName, quality, version, signature: sign && signer.name ? { ...signer, image } : null });
       const pdfId = crypto.randomUUID();
       let signatureId: string | null = null;
       await engine.addFile({ id: pdfId, entityType: 'report', entityId: visit.id, blob: pdf, caption: null }, { entityType: 'report', mimeType: 'application/pdf' });

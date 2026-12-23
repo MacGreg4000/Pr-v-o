@@ -1,48 +1,39 @@
 import type { Cell, Sheet, SheetColumn } from '@preveo/exports';
+import type { PdfDetails } from '@preveo/exports/pdf';
 import type { ExportList } from '@preveo/shared';
-import { brand } from '@preveo/ui-tokens';
 import { Button, Dialog, Notice } from '@preveo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from './api.ts';
+import { identity, logoData, longDate, saveBlob, shortDate, today } from './format.ts';
 import { useAction } from './hooks.ts';
-import { logoUrl, useReady } from './session.tsx';
+import { useReady } from './session.tsx';
 
-type Props = { list: ExportList; title: string; columns: SheetColumn[]; rows: () => Cell[][] };
+type Props = { list: ExportList; title: string; columns: SheetColumn[]; rows: () => Cell[][];
+  /** Fiches avec photos, ajoutées au PDF seulement. */
+  details?: () => Promise<PdfDetails> };
 type Format = 'pdf' | 'xlsx' | 'csv';
-const dataUrl = (b: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = ko; r.readAsDataURL(b); });
 
-export function ExportButton({ list, title, columns, rows }: Props) {
+export function ExportButton({ list, title, columns, rows, details }: Props) {
   const { t } = useTranslation();
   const { me, company } = useReady();
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction();
 
   const make = (format: Format) => run(async () => {
-    const today = new Date().toLocaleDateString('fr-BE');
-    const data = rows();
-    const c = company!;
-    const address = [c.street, [c.postalCode, c.city].filter(Boolean).join(' ')].filter(Boolean) as string[];
-    const url = logoUrl(c);
+    const c = company!, data = rows();
+    const id = identity(c, format === 'pdf' ? await logoData(c, me) : null);
+    const address = [c.street, [c.postalCode, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const sheet: Sheet = {
-      title, columns, rows: data, subtitle: `${today}, ${t('exports.by').toLowerCase()} ${me.user.fullName}, ${t('exports.rows', { count: data.length })}`,
-      identity: {
-        name: [c.name, c.legalForm].filter(Boolean).join(' '), color: c.brandColor ?? brand.color, footer: c.documentFooter,
-        lines: [...address, c.bceNumber ? `BCE ${c.bceNumber}` : '', [c.phone, c.email].filter(Boolean).join(' · '), c.website ?? ''].filter(Boolean),
-        logo: format === 'pdf' && url ? await dataUrl(await (await fetch(url)).blob()) : null,
-      },
-      info: [[t('nav.company'), c.name], [t('company.bce'), c.bceNumber ?? ''], [t('sites.address'), address.join(', ')], [t('company.phone'), c.phone ?? ''], [t('common.email'), c.email ?? ''], [t('company.website'), c.website ?? ''], [t('exports.document'), title], [t('exports.by'), me.user.fullName], [t('exports.date'), today]],
+      title, columns, rows: data, identity: id, listTitle: t('exports.overview'), subtitle: `${longDate(today())} · ${t('exports.by')} ${me.user.fullName}`,
+      info: [[t('nav.company'), c.name], [t('company.bce'), c.bceNumber ?? ''], [t('sites.address'), address], [t('company.phone'), c.phone ?? ''], [t('common.email'), c.email ?? ''], [t('company.website'), c.website ?? ''], [t('exports.document'), title], [t('exports.by'), me.user.fullName], [t('exports.date'), shortDate(today())]],
     };
     await api('POST', '/exports', { list, format });
     const lib = await import('@preveo/exports');
-    const blob = format === 'pdf' ? await (await import('@preveo/exports/pdf')).toPdf(sheet)
+    const blob = format === 'pdf' ? await (await import('@preveo/exports/pdf')).toPdf(sheet, await details?.())
       : format === 'xlsx' ? new Blob([lib.toXlsx(sheet)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
       : new Blob([lib.toCsv(sheet)], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = lib.fileName(title, format);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    saveBlob(blob, lib.fileName(title, format));
     setOpen(false);
   });
 
@@ -58,6 +49,7 @@ export function ExportButton({ list, title, columns, rows }: Props) {
                 <span className="format">{f.toUpperCase()}</span><span><strong>{t(`exports.${f}`)}</strong><span className="muted">{t(`exports.${f}Sub`)}</span></span>
               </button>
             ))}
+            {busy && <p className="muted" role="status">{t('exports.making')}</p>}
             {error && <Notice tone="danger">{error}</Notice>}
           </div>
         </Dialog>

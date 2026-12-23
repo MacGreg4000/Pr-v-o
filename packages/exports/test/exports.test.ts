@@ -32,7 +32,7 @@ test('rapport PDF avec photo et signature', async () => {
   const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   const blob = await toReportPdf({
     identity: { name: 'Entreprise Exemple SRL', lines: ['BCE 0000.000.000'], footer: null, color: '#1f6bff', logo: null }, title: 'Rapport de visite', subtitle: 'Atelier Nord', facts: [['Date', '22/12/2026']],
-    sections: [{ title: 'Constats', items: [{ title: 'Protecteur absent', tag: { text: 'Élevée', tone: 'high' }, lines: ['Livre IV'], text: 'Scie à ruban', photos: [dot] }] }, { title: 'Actions', table: { columns: ['Action', 'Échéance'], rows: [['Remettre le protecteur', '15/01/2027']] } }],
+    sections: [{ title: 'Constats', items: [{ title: 'Protecteur absent', tag: { text: 'Élevée', tone: 'high' }, facts: [['Livre', 'IV'], ['Priorité', { text: 'Urgente', tone: 'critical' }]], text: 'Scie à ruban', photos: [{ src: dot, w: 4, h: 3 }, { src: dot, w: 3, h: 4, caption: 'Preuve' }] }] }, { title: 'Actions', table: { columns: ['Action', 'Échéance'], rows: [['Remettre le protecteur', '15/01/2027']] } }],
     signature: { label: 'Signé pour réception', name: 'Marc L.', role: 'Chef', date: '22/12/2026', image: dot },
   });
   expect(blob.size).toBeGreaterThan(2000);
@@ -46,4 +46,21 @@ test('liste PDF aux couleurs de l\'entreprise', async () => {
   const blob = await toPdf({ ...sheet, identity: { ...sheet.identity, name: 'Entreprise Exemple SRL', lines: ['Rue de l\'Exemple 1, 1000 Bruxelles', 'BCE 0000.000.000'], color: '#0b7a75' }, title: 'Actions', subtitle: 'Toutes les actions ouvertes' });
   expect(blob.size).toBeGreaterThan(2000);
   if (process.env.PDF_OUT) writeFileSync(join(process.env.PDF_OUT, 'liste.pdf'), Buffer.from(await blob.arrayBuffer()));
+});
+
+test('liste PDF : les photos des fiches y sont, un état coloré reste du texte dans le tableur', async () => {
+  const { toPdf } = await import('../src/pdf.ts');
+  // Plus petit JPEG lisible par pdfmake.
+  const jpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+  const list: Sheet = { ...sheet, columns: [{ label: 'Nom', width: 20 }, { label: 'État', width: 12 }], rows: [['Fuite', { text: 'À faire', tone: 'neutral' }]] };
+  const images = async (b: Blob) => Buffer.from(await b.arrayBuffer()).toString('latin1').split('/DCTDecode').length - 1;
+  expect(await images(await toPdf(list))).toBe(0);
+  expect(await images(await toPdf(list, { table: false, sections: [{ title: 'Détail', items: [{ title: 'Fuite', photos: [{ src: jpg, w: 4, h: 3 }] }] }] }))).toBe(1);
+  // En paysage, une photo ne laisse pas de page blanche derrière elle.
+  const wide = await toPdf({ ...list, columns: [{ label: 'Nom', width: 100 }, { label: 'État', width: 20 }] }, { table: false, sections: [{ title: 'Détail', items: [{ title: 'Fuite', photos: [{ src: jpg, w: 1, h: 1 }, { src: jpg, w: 1, h: 1 }] }] }] });
+  expect(Buffer.from(await wide.arrayBuffer()).toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(1);
+  expect(toCsv(list)).toContain('Fuite;À faire');
+  const file = join(mkdtempSync(join(tmpdir(), 'xlsx-')), 'a.xlsx');
+  writeFileSync(file, toXlsx(list));
+  expect(execFileSync('unzip', ['-p', file, 'xl/worksheets/sheet1.xml'], { encoding: 'utf8' })).not.toContain('hyperlink');
 });

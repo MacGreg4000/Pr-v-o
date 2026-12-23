@@ -26,7 +26,10 @@ function hex(lch: Lab) {
 }
 const mix = (a: string, b: string, t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
 
-export type PrintPalette = { brand: string; gradient: [string, string]; onBrand: string; ink: string; muted: string; line: string; tint: string; tint2: string; card: string; danger: string; warning: string; success: string; radius: number };
+export type PrintPalette = { brand: string; gradient: [string, string]; onBrand: string; ink: string; muted: string; line: string; tint: string; tint2: string; card: string; danger: string; warning: string; success: string; radius: number;
+  /** Document imprimé : textes neutres, filets, et une paire [encre, fond] par niveau de gravité ou d'état. */
+  text: string; soft: string; rule: string; panel: string; tones: Record<PrintTone, [string, string]> };
+export type PrintTone = 'neutral' | 'low' | 'good' | 'medium' | 'high' | 'critical';
 
 /** Palette des PDF, calculée depuis la couleur dominante de l'entreprise. */
 export function printPalette(color: string = brand.color, b: Pick<Brand, 'gradientShift' | 'radius'> = brand): PrintPalette {
@@ -43,5 +46,7 @@ export function printPalette(color: string = brand.color, b: Pick<Brand, 'gradie
     onBrand: '#ffffff', ink: tone(0.24, 0.06), muted: tone(0.48, 0.055), line: tone(0.91, 0.03),
     tint: mix('#ffffff', color, 0.06), tint2: mix('#ffffff', color, 0.13), card: tone(0.985, 0.01),
     danger: '#be123c', warning: '#b45309', success: '#047857', radius: 12 * b.radius,
+    text: '#171a21', soft: '#667085', rule: '#e3e6eb', panel: '#f5f6f8',
+    tones: { neutral: ['#5b6472', '#eceef2'], low: ['#0f766e', '#dcf3f0'], good: ['#15803d', '#dcf5e4'], medium: ['#a16207', '#fdf0c8'], high: ['#c2410c', '#ffe6d6'], critical: ['#be123c', '#fde0e6'] },
   };
 }

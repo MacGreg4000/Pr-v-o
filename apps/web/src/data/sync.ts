@@ -136,6 +136,11 @@ export class SyncEngine {
         const files = FILE_FIELDS.map((f) => p.changes[f]).filter((v): v is string => typeof v === 'string');
         const waiting = (await this.db.files.bulkGet(files)).filter((f): f is LocalFile => Boolean(f));
         if (waiting.length) { if (batch.length) break; for (const f of waiting) await this.upload(f); }
+        // Une visite clôturée n'accepte plus de photo : celles des constats partent avant la clôture, après la création des constats.
+        if (p.entity === 'visits' && p.changes.status && p.changes.status !== 'draft') {
+          const photos = await this.db.files.filter((f) => f.entityType === 'finding' && !f.refused).toArray();
+          if (photos.length) { if (batch.length) break; for (const f of photos) await this.upload(f); }
+        }
         batch.push(p);
         if (batch.length === 100 || waiting.length) break;
       }

@@ -51,7 +51,7 @@ export function toXlsx(sheet: Sheet): Uint8Array<ArrayBuffer> {
     if (!text) return `<c r="${ref}" s="1"/>`;
     if (c.type === 'date') return `<c r="${ref}" s="3"><v>${excelDate(text)}</v></c>`;
     if (c.type === 'number' && Number.isFinite(Number(text))) return `<c r="${ref}" s="1"><v>${Number(text)}</v></c>`;
-    if (typeof value === 'object' && value) { links.push([ref, value.link]); return textCell(ref, text, 4); }
+    if (typeof value === 'object' && value && 'link' in value) { links.push([ref, value.link]); return textCell(ref, text, 4); }
     return textCell(ref, text, 1);
   }).join('')}</row>`).join('');
   const end = `${column(sheet.columns.length - 1)}`, last = sheet.rows.length + 1;

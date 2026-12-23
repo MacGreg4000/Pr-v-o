@@ -32,7 +32,7 @@ export default function Visits() {
     <>
       <PageHead title={t('visits.title')} sub={t('visits.sub')}>
         {list.length > 0 && <ExportButton list="visits" title={t('visits.title')} columns={[{ label: t('visits.date'), width: 11, type: 'date' }, { label: t('visits.site'), width: 20 }, { label: t('visits.kind'), width: 22 }, { label: t('visits.inspector'), width: 18 }, { label: t('visits.findings'), width: 10, type: 'number' }, { label: t('books.label'), width: 12 }, { label: t('common.status'), width: 12 }]}
-          rows={() => list.map((v) => [v.visitedAt.slice(0, 10), site.name(v.siteId) ?? '', t(`visits.kinds.${v.visitKind}`), author(v), count(v.id), v.codeBooks.join(', '), t(`visits.status.${v.status}`)])} />}
+          rows={() => list.map((v) => [v.visitedAt.slice(0, 10), site.name(v.siteId) ?? '', t(`visits.kinds.${v.visitKind}`), author(v), count(v.id), v.codeBooks.join(', '), { text: t(`visits.status.${v.status}`), tone: v.status === 'draft' ? 'medium' : v.status === 'completed' ? 'good' : 'neutral' }])} />}
         {canCreate && <Button variant="primary" icon="add" onClick={() => setCreating(true)}>{t('visits.new')}</Button>}
       </PageHead>
       <div className="toolbar">

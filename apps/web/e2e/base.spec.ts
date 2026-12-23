@@ -262,6 +262,8 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.getByText('Checklist')).toBeVisible();
     await page.getByRole('radio', { name: 'OK', exact: true }).first().click();
     await page.getByRole('radio', { name: 'NOK', exact: true }).nth(1).click();
+    await page.getByRole('dialog', { name: 'Constat' }).getByTestId('photos').setInputFiles('public/icon-512.png');
+    await expect(page.getByRole('dialog', { name: 'Constat' }).locator('.thumb img')).toHaveCount(1);
     await page.getByRole('dialog', { name: 'Constat' }).getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('1 constat')).toBeVisible();
     await noOverflow(page);
@@ -269,7 +271,12 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.getByRole('button', { name: 'Terminer et émettre le rapport' }).click();
     const download = page.waitForEvent('download');
     await page.getByRole('dialog').getByRole('button', { name: 'Émettre le rapport' }).click();
-    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    const report = await download;
+    expect(report.suggestedFilename()).toMatch(/\.pdf$/);
+    expect(readFileSync(await report.path()).toString('latin1').split('/DCTDecode').length - 1).toBe(1);
+    if (SHOTS) await report.saveAs(`${SHOTS}/visite.pdf`);
+    // La photo part avant la clôture : sinon le serveur la refuse.
+    await expect(page.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
     await expect(page.getByText('Terminée').or(page.getByText('Rapports')).first()).toBeVisible();
     await shot(page, '19-visite-emise');
   });
@@ -333,11 +340,24 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(images).toHaveCount(2);
     await expect.poll(() => images.evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await expect(page.getByRole('button', { name: 'Prendre une photo' })).toBeHidden();
-    await page.getByRole('button', { name: 'Fermer' }).click();
+    // Et elles sont dans le PDF des actions.
+    await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+    await page.getByRole('button', { name: 'Exporter' }).click();
+    const actionsPdf = page.waitForEvent('download');
+    await page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click();
+    const pdf = await actionsPdf;
+    expect(readFileSync(await pdf.path()).toString('latin1').split('/DCTDecode').length - 1).toBe(2);
+    if (SHOTS) await pdf.saveAs(`${SHOTS}/actions.pdf`);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Clôturées' }).click();
     await page.getByRole('button', { name: /Dégager la sortie/ }).click();
     await expect(page.getByRole('dialog').locator('.thumb img')).toHaveCount(1);
     await page.getByRole('button', { name: 'Fermer' }).click();
+    await go(page, 'Inventaires');
+    await page.getByRole('button', { name: 'Exporter' }).click();
+    const [inventory] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click()]);
+    expect(readFileSync(await inventory.path()).toString('latin1').split('/DCTDecode').length - 1).toBe(2);
+    if (SHOTS) await inventory.saveAs(`${SHOTS}/inventaire.pdf`);
     await page.goto(sheet);
     await page.getByRole('button', { name: /Extincteur du hall/ }).click();
     await expect(images).toHaveCount(2);

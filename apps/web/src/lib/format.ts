@@ -1,5 +1,6 @@
 import { type Company, isoDay, type Me } from '@preveo/shared';
 import type { Identity } from '@preveo/exports';
+import type { Photo } from '@preveo/exports/report';
 import { brand } from '@preveo/ui-tokens';
 
 export const today = () => isoDay(new Date());
@@ -13,7 +14,7 @@ export const byText = <T,>(f: (x: T) => string) => (a: T, b: T) => f(a).localeCo
 export function identity(c: Company, logo: string | null): Identity {
   const address = [c.street, [c.postalCode, c.city].filter(Boolean).join(' ')].filter(Boolean) as string[];
   return {
-    name: [c.name, c.legalForm].filter(Boolean).join(' '), color: c.brandColor ?? brand.color, footer: c.documentFooter, logo,
+    name: [c.name, c.legalForm].filter(Boolean).join(' '), color: c.brandColor ?? brand.color, second: c.secondColor, footer: c.documentFooter, logo,
     lines: [...address, c.bceNumber ? `BCE ${c.bceNumber}` : '', [c.phone, c.email].filter(Boolean).join(' · '), c.website ?? ''].filter(Boolean),
   };
 }
@@ -43,6 +44,14 @@ export async function shrinkPhoto(file: Blob, max = 1600): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   if (bitmap instanceof ImageBitmap) bitmap.close();
   return new Promise((done) => canvas.toBlob((b) => done(b ?? file), 'image/jpeg', 0.8));
+}
+/** Photo prête pour un PDF, avec ses dimensions. Null si l'image est illisible. */
+export async function pdfPhoto(blob: Blob, max: number): Promise<Photo | null> {
+  const small = await shrinkPhoto(blob, max), src = await dataUrl(small), img = new Image();
+  img.src = src;
+  try { await img.decode(); } catch { return null; }
+  // pdfmake ne lit que le JPEG et le PNG.
+  return /^image\/(jpeg|png)$/.test(small.type) && img.naturalWidth ? { src, w: img.naturalWidth, h: img.naturalHeight } : null;
 }
 /** Version réduite pour le PDF : un rapport plein de photos doit rester léger sur un téléphone. */
 export async function thumbData(blob: Blob) { return dataUrl(blob.type.startsWith('image/') ? await shrinkPhoto(blob, 700) : blob); }

@@ -3,10 +3,11 @@ import { Badge, Button, Empty, PageHead, Panel, Tile } from '@preveo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useRows } from '../data/store.tsx';
+import { useEngine, useRows } from '../data/store.tsx';
 import { useSites } from '../lib/access.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
 import { byText, shortDate } from '../lib/format.ts';
+import { itemPhotos, PRINT_TONE } from '../lib/reports.ts';
 import { useReady } from '../lib/session.tsx';
 import { BookFilter, Segmented } from '../lib/widgets.tsx';
 import { useDeadlines } from './Deadlines.tsx';
@@ -15,6 +16,7 @@ export const STATE_TONE: Record<ControlState, 'danger' | 'warning' | 'success' |
 
 export default function Inventory() {
   const { t } = useTranslation();
+  const engine = useEngine();
   const { me } = useReady();
   const types = useRows('inventoryTypes');
   const items = useRows('inventoryItems');
@@ -30,7 +32,8 @@ export default function Inventory() {
     <>
       <PageHead title={t('inventory.title')} sub={t('inventory.sub')}>
         <ExportButton list="inventory" title={t('inventory.overview')} columns={[{ label: t('inventory.title'), width: 18 }, { label: t('inventory.number'), width: 9 }, { label: t('inventory.label'), width: 22 }, { label: t('inventory.site'), width: 14 }, { label: t('inventory.control'), width: 18 }, { label: t('inventory.last'), width: 11, type: 'date' }, { label: t('inventory.next'), width: 11, type: 'date' }, { label: t('inventory.state'), width: 14 }]}
-          rows={() => rows.map((c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, t(`inventory.states.${c.state}`)])} />
+          rows={() => rows.map((c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: PRINT_TONE[STATE_TONE[c.state]] }])}
+          details={async () => { const seen = await itemPhotos({ t, engine, me }, [...new Map(rows.map((c) => [c.item.id, c.item])).values()], site.name); return { sections: seen.length ? [{ title: t('exports.photos'), count: seen.length, items: seen }] : [] }; }} />
         {me.role === 'admin' && <Link className="button" to="/reglages#inventaires">{t('inventory.enable')}</Link>}
       </PageHead>
       <div className="toolbar"><Segmented label={t('inventory.title')} value={view} onChange={setView} options={[['types', t('inventory.title')], ['table', t('inventory.overview')]]} /></div>

@@ -1,71 +1,54 @@
-import { base, factsGrid, headerCell, type Look, lookOf, pageFooter, pageHeader, pdfMake, SIDE, sectionTitle, tableLayout, titleBlock, TOP, BOTTOM } from './look.ts';
+import { base, BOTTOM, card, cover, type Fact, factsGrid, lookOf, pageFooter, pageHeader, pdfMake, type Photo, pill, SIDE, sectionTitle, signatureBox, small, statsBar, tableLayout, type Tone, TOP } from './look.ts';
 import type { Identity } from './sheet.ts';
 
-export type Tone = 'neutral' | 'low' | 'medium' | 'high' | 'critical' | 'good';
-const color = (k: Look, t: Tone) => ({ neutral: k.soft, low: k.success, good: k.success, medium: k.warning, high: k.danger, critical: k.danger })[t];
-
-/** Un rapport : en-tête de l'entreprise, informations clés, sections numérotées, signature. Images en data URL. */
+export type { Fact, Photo, Tone } from './look.ts';
+export type ReportCell = string | { text: string; link: string } | { text: string; tone: Tone };
+export type ReportItem = { title: string; tag?: { text: string; tone: Tone }; text?: string | null; facts?: Fact[]; photos?: Photo[]; note?: string };
+export type ReportSection = {
+  title: string; count?: number; intro?: string; stats?: { label: string; count: number; tone: Tone }[]; bullets?: { text: string; tone: Tone }[];
+  table?: { columns: string[]; widths?: (number | '*')[]; rows: ReportCell[][] }; items?: ReportItem[];
+};
+/** Un document : bloc de titre, informations clés, sections numérotées, signature. Images en data URL. */
 export type ReportDoc = {
-  identity: Identity; title: string; subtitle: string; facts: [string, string][]; note?: string; kicker?: string;
-  sections: { title: string; intro?: string; items?: ReportItem[]; table?: { columns: string[]; widths?: (number | '*')[]; rows: string[][] } }[];
+  identity: Identity; title: string; subtitle: string; facts: [string, string][]; factColumns?: number; note?: string; kicker?: string; landscape?: boolean;
+  sections: ReportSection[];
   signature?: { label: string; name: string; role: string | null; date: string; image: string | null } | null;
   footer?: string;
 };
-export type ReportItem = { title: string; tag?: { text: string; tone: Tone }; lines?: string[]; text?: string | null; photos?: string[] };
 
 export function toReportPdf(doc: ReportDoc): Promise<Blob> {
-  const { identity: id } = doc, k = lookOf(id);
-  // Constats : tableau numéroté. Numéro | constat et détails | gravité. Photos légendées sous le texte.
-  const items = (n: number, list: ReportItem[]) => {
-    const photoW = (k.inner - 28 - 90 - 24) / 3 - 6;
-    return {
-      table: {
-        headerRows: 1, dontBreakRows: true, widths: [22, '*', 78],
-        body: [
-          [headerCell(k, 'N°'), headerCell(k, 'Constat'), headerCell(k, 'Gravité')],
-          ...list.map((it, i) => [
-            { text: `${n}.${i + 1}`, font: 'InterSemi', color: k.soft },
-            { stack: [
-              { text: it.title, font: 'InterSemi', fontSize: 9.5 },
-              ...(it.text ? [{ text: it.text, margin: [0, 3, 0, 0] }] : []),
-              ...(it.lines?.length ? [{ text: it.lines.join('  ·  '), color: k.soft, fontSize: 7.5, margin: [0, 4, 0, 0] }] : []),
-              ...(it.photos?.length ? [{ margin: [0, 7, 0, 2], columns: it.photos.slice(0, 6).map((p, j) => ({ width: photoW, stack: [{ image: p, fit: [photoW, photoW * 0.75] }, { text: `Photo ${n}.${i + 1}.${j + 1}`, fontSize: 6.5, color: k.soft, margin: [0, 2, 0, 0] }] })), columnGap: 6 }] : []),
-            ] },
-            it.tag ? { columns: [{ width: 8, canvas: [{ type: 'ellipse', x: 3, y: 5.5, r1: 3, r2: 3, color: color(k, it.tag.tone) }] }, { width: '*', text: it.tag.text, fontSize: 8.5, font: 'InterSemi' }] } : { text: '' },
-          ]),
-        ],
-      },
-      layout: tableLayout(k),
-    };
+  const { identity: id } = doc, k = lookOf(id, doc.landscape ? 842 : 595);
+  const cell = (c: ReportCell, i: number, width: number | '*' | undefined) => {
+    if (typeof c === 'string') return i === 0 ? { text: c, font: 'InterSemi', fontSize: 8.5 } : { text: c, fontSize: 8.5 };
+    return 'link' in c ? { text: c.text, link: c.link, color: k.brand, decoration: 'underline', fontSize: 8.5 } : pill(k, c.text, c.tone, { margin: [0, -1, 0, 0] }, typeof width === 'number' ? width : Infinity);
   };
-  let n = 0;
+  const table = (t: NonNullable<ReportSection['table']>) => ({
+    table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths: t.widths ?? t.columns.map(() => '*'), body: [t.columns.map((c) => small(k, c)), ...t.rows.map((r) => r.map((c, i) => cell(c, i, t.widths?.[i])))] },
+    layout: tableLayout(k),
+  });
   return pdfMake.createPdf({
-    pageSize: 'A4', pageMargins: [SIDE, TOP, SIDE, BOTTOM], info: { title: doc.title, author: id.name },
-    defaultStyle: base(k),
-    header: pageHeader(id, k, doc.title, doc.subtitle),
-    footer: pageFooter(id, k, doc.footer ?? id.footer),
+    pageSize: 'A4', pageOrientation: doc.landscape ? 'landscape' : 'portrait', pageMargins: [SIDE, TOP, SIDE, BOTTOM], info: { title: doc.title, author: id.name },
+    defaultStyle: base(k), header: pageHeader(id, k, doc.title, doc.subtitle), footer: pageFooter(id, k, doc.footer ?? id.footer),
+    // Un titre de section ne reste jamais seul en bas de page.
+    pageBreakBefore: (node: { headlineLevel?: number; startPosition: { verticalRatio: number } }) => node.headlineLevel === 1 && node.startPosition.verticalRatio > 0.86,
     content: [
-      ...titleBlock(k, doc.title, doc.subtitle, doc.kicker),
-      factsGrid(k, doc.facts),
-      ...(doc.note ? [{ text: doc.note, color: k.soft, italics: true, fontSize: 8, margin: [0, 4, 0, 0] }] : []),
-      ...doc.sections.flatMap((s) => {
-        n += 1;
-        return [
-          sectionTitle(k, n, s.title),
-          ...(s.intro ? [{ text: s.intro, margin: [0, 0, 0, 6] }] : []),
-          ...(s.items?.length ? [items(n, s.items)] : []),
-          ...(s.table ? [{ table: { headerRows: 1, dontBreakRows: true, widths: s.table.widths ?? s.table.columns.map(() => '*'), body: [s.table.columns.map((c) => headerCell(k, c)), ...s.table.rows] }, layout: tableLayout(k) }] : []),
+      cover(k, doc.title, doc.subtitle, doc.kicker),
+      ...(doc.facts.length ? [factsGrid(k, doc.facts, doc.factColumns)] : []),
+      ...(doc.note ? [{ text: doc.note, color: k.soft, fontSize: 8, margin: [0, 4, 0, 0] }] : []),
+      ...doc.sections.flatMap((s, i) => {
+        const title = sectionTitle(k, i + 1, s.title, s.count);
+        const head = [
+          ...(s.intro ? [{ text: s.intro, margin: [0, 0, 0, 8] }] : []),
+          ...(s.stats ? statsBar(k, s.stats) : []),
+          ...(s.bullets ?? []).map((b) => ({ columns: [{ width: 13, canvas: [{ type: 'ellipse', x: 3, y: 6.5, r1: 2.6, r2: 2.6, color: k.tones[b.tone][0] }] }, { width: '*', text: b.text }], margin: [0, 2, 0, 2] })),
+          ...(s.table?.rows.length ? [table(s.table)] : []),
         ];
+        const items = s.items ?? [];
+        // Titre et première carte restent ensemble.
+        return head.length || !items.length ? [title, ...head, ...(items.length && s.table ? [{ text: '', margin: [0, 0, 0, 16] }] : []), ...items.flatMap((it, j) => card(k, j + 1, it))]
+          : items.flatMap((it, j) => card(k, j + 1, it, j ? [] : [title]));
       }),
-      ...(doc.signature ? [{ unbreakable: true, margin: [0, 26, 0, 0], columns: [
-        { width: '*', text: '' },
-        { width: 230, table: { widths: ['*'], body: [[{ margin: [10, 8, 10, 10], stack: [
-          { text: doc.signature.label, font: 'InterSemi', fontSize: 8.5 },
-          doc.signature.image ? { image: doc.signature.image, fit: [190, 60], margin: [0, 6, 0, 4] } : { text: '', margin: [0, 40, 0, 0] },
-          { text: [doc.signature.name, doc.signature.role].filter(Boolean).join(', ') },
-          { text: `Le ${doc.signature.date}`, color: k.soft, fontSize: 8 },
-        ] }]] }, layout: { hLineWidth: () => 0.6, vLineWidth: () => 0.6, hLineColor: () => k.rule, vLineColor: () => k.rule } },
-      ] }] : []),
+      ...(doc.signature ? [signatureBox(k, doc.signature)] : []),
     ],
   }).getBlob();
 }
