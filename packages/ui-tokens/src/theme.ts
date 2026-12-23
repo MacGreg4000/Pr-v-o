@@ -52,8 +52,8 @@ export function themeVariables(b: Pick<Brand, 'color' | 'second' | 'night' | 'gr
     '--second': single ? text : `linear-gradient(140deg, ${extra}, oklch(from ${extra} ${end} c calc(h + ${warm})))`, '--on-second': single ? '#ffffff' : onExtra, '--shadow-second': `0 8px 20px oklch(from ${extra} l c h / .34)`,
     '--bg': both(tone(0.98, 0.012), night(0.17)),
     '--page': [
-      glow('60% 55% at 7% 2%', both(tone(0.9, 0.06, 1, turn / 2), accent(0.24))), glow('55% 60% at 97% 14%', both(tone(0.88, 0.055, 1, -turn / 3), tone(0.75, 0.14, 0.12, turn))),
-      glow('70% 60% at 76% 102%', both(tone(0.92, 0.06, 1, turn), tone(0.55, 0.2, 0.16, turn / 2))), `linear-gradient(160deg, ${both(tone(0.985, 0.01), night(0.2))}, ${both(tone(0.95, 0.03), night(0.15))})`,
+      glow('60% 55% at 7% 2%', both(tone(0.93, 0.036, 1, turn / 2), accent(0.17))), glow('55% 60% at 97% 14%', both(tone(0.92, 0.033, 1, -turn / 3), tone(0.75, 0.14, 0.085, turn))),
+      glow('70% 60% at 76% 102%', both(tone(0.945, 0.036, 1, turn), tone(0.55, 0.2, 0.115, turn / 2))), `linear-gradient(160deg, ${both(tone(0.985, 0.01), night(0.2))}, ${both(tone(0.96, 0.02), night(0.15))})`,
     ].join(', '),
     '--glass': both('rgb(255 255 255 / .66)', night(0.29, 0.66)),
     '--card-color': both('rgb(255 255 255 / .8)', night(0.4, 0.34)),
