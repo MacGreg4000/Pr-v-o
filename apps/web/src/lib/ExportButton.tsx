@@ -37,8 +37,12 @@ export function ExportButton({ list, title, columns, rows, details }: Props) {
     setOpen(false);
   });
 
+  // Un échec s'explique dans la fenêtre d'export, où l'on peut réessayer.
+  const direct = async () => { if (!(await make('pdf'))) setOpen(true); };
+
   return (
     <>
+      <Button icon="file" busy={busy && !open} aria-label={t('exports.direct', { title })} onClick={() => void direct()}>{t('exports.pdf')}</Button>
       <Button icon="export" onClick={() => setOpen(true)}>{t('common.export')}</Button>
       {open && (
         <Dialog title={t('exports.title')} closeLabel={t('common.close')} onClose={() => setOpen(false)}>

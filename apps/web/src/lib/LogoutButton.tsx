@@ -1,11 +1,11 @@
-import { Button, Dialog, Icon, Notice } from '@preveo/ui';
+import { Button, Dialog, Notice } from '@preveo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEngine } from '../data/store.tsx';
 import { useSession } from './session.tsx';
 
 /** Rien de non envoyé ne disparaît sans un choix explicite, qui en donne le nombre. */
-export function LogoutButton({ place = 'page' }: { place?: 'page' | 'topbar' | 'card' }) {
+export function LogoutButton({ place = 'page' }: { place?: 'page' | 'topbar' }) {
   const { t } = useTranslation();
   const { signOut } = useSession();
   const engine = useEngine();
@@ -19,8 +19,7 @@ export function LogoutButton({ place = 'page' }: { place?: 'page' | 'topbar' | '
   };
   return (
     <>
-      {place === 'card' ? <button type="button" className="panel card row" onClick={() => void click()}><span className="tile"><Icon name="logout" /></span><strong>{t('nav.logout')}</strong></button>
-        : <Button icon="logout" className={place === 'topbar' ? 'topbar-logout' : ''} onClick={() => void click()}>{t('nav.logout')}</Button>}
+      <Button icon="logout" className={place === 'topbar' ? 'topbar-logout' : ''} onClick={() => void click()}><span>{t('nav.logout')}</span></Button>
       {waiting > 0 && <Dialog title={t('nav.logout')} closeLabel={t('common.close')} onClose={() => setWaiting(0)}>
         <div className="stack">
           <Notice tone="danger">{t('sync.pendingLogout', { count: waiting })}</Notice>

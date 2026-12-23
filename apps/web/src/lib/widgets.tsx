@@ -30,7 +30,7 @@ export const Books = ({ value }: { value: CodeBook[] | null | undefined }) => {
 };
 export const BookFilter = ({ value, onChange }: { value: CodeBook | ''; onChange: (v: CodeBook | '') => void }) => {
   const { t } = useTranslation();
-  return <select className="input compact" aria-label={t('books.label')} value={value} onChange={(e) => onChange(e.target.value as CodeBook | '')}><option value="">{t('books.filter')}</option>{CODE_BOOKS.map((b) => <option key={b} value={b}>{b} · {t(`books.${b}`)}</option>)}</select>;
+  return <select className={`input compact ${value ? 'chosen' : ''}`} aria-label={t('books.label')} value={value} onChange={(e) => onChange(e.target.value as CodeBook | '')}><option value="">{t('books.filter')}</option>{CODE_BOOKS.map((b) => <option key={b} value={b}>{b} · {t(`books.${b}`)}</option>)}</select>;
 };
 
 /** Vignette d'un fichier, locale ou envoyée. */

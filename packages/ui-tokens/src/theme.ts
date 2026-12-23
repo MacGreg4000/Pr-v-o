@@ -9,10 +9,10 @@ export function hueOf(hex: string) {
   return (Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s) * 180 / Math.PI + 360) % 360;
 }
 
-/** Couleur secondaire tant que l'entreprise n'en a pas choisi : l'orange, le turquoise si sa couleur est déjà chaude, le bleu ciel si elle est turquoise. */
-export function secondOf(color: string, b: Pick<Brand, 'second' | 'secondCool' | 'secondSky'> = brand) {
+/** Couleur secondaire tant que l'entreprise n'en a pas choisi : l'orange, ou le turquoise si sa couleur est déjà chaude. Un turquoise, lui, reste seul : son dégradé va déjà jusqu'au bleu. */
+export function secondOf(color: string, b: Pick<Brand, 'second' | 'secondCool'> = brand) {
   const hue = hueOf(color);
-  if (hue > 165 && hue < 215) return b.secondSky;
+  if (hue > 165 && hue < 215) return color;
   return hue < 115 || hue > 335 ? b.secondCool : b.second;
 }
 
@@ -34,19 +34,22 @@ export function themeVariables(b: Pick<Brand, 'color' | 'second' | 'night' | 'gr
   const hue = hueOf(b.color);
   const turn = hue > 215 && hue < 325 ? -b.gradientShift : b.gradientShift;
   const second = `oklch(from ${b.color} max(l, .74) min(calc(c * 1.4), .15) calc(h + ${turn}))`;
-  // Un turquoise finit en bleu profond, comme le bouclier de l'icône ; le blanc y reste lisible.
   const deep = hue > 165 && hue < 215;
   // Le dégradé s'éloigne toujours du texte qu'il porte : plus clair sous le noir, plus foncé sous le blanc.
   const extra = b.second, onExtra = inkOn(extra), end = onExtra === '#000000' ? 'calc(l + .08)' : 'calc(l - .08)', warm = hueOf(extra) < 70 ? 14 : 0;
+  // Un turquoise finit en bleu profond, comme le bouclier de l'icône ; le blanc y reste lisible, et tuiles et boutons ont le même.
+  const text = deep ? `linear-gradient(140deg, ${b.color} 20%, oklch(from ${b.color} .5 .115 calc(h + 52)))` : `linear-gradient(140deg, ${b.color} 60%, ${second} 250%)`;
+  // Pas de seconde couleur : le menu et les raccourcis prennent exactement l'aspect des boutons.
+  const single = extra === b.color;
   const glow = (at: string, color: string) => `radial-gradient(${at}, ${color} 0, transparent 70%)`;
   return {
     '--brand': b.color,
-    '--gradient': `linear-gradient(140deg, ${b.color}, ${second})`,
+    '--gradient': deep ? text : `linear-gradient(140deg, ${b.color}, ${second})`,
     // Sous un texte blanc, le dégradé s'arrête avant sa partie claire pour rester lisible.
-    '--gradient-text': deep ? `linear-gradient(140deg, ${b.color} 20%, oklch(from ${b.color} .5 .115 calc(h + 52)))` : `linear-gradient(140deg, ${b.color} 60%, ${second} 250%)`,
+    '--gradient-text': text,
     '--glow-1': `oklch(from ${b.color} .78 min(calc(c * 1.4), .17) h)`, '--glow-2': `oklch(from ${b.color} .66 min(calc(c * 1.5), .17) calc(h + ${deep ? 48 : turn}))`,
     '--on-brand': '#fff',
-    '--second': `linear-gradient(140deg, ${extra}, oklch(from ${extra} ${end} c calc(h + ${warm})))`, '--on-second': onExtra, '--shadow-second': `0 8px 20px oklch(from ${extra} l c h / .34)`,
+    '--second': single ? text : `linear-gradient(140deg, ${extra}, oklch(from ${extra} ${end} c calc(h + ${warm})))`, '--on-second': single ? '#ffffff' : onExtra, '--shadow-second': `0 8px 20px oklch(from ${extra} l c h / .34)`,
     '--bg': both(tone(0.98, 0.012), night(0.17)),
     '--page': [
       glow('60% 55% at 7% 2%', both(tone(0.9, 0.06, 1, turn / 2), accent(0.24))), glow('55% 60% at 97% 14%', both(tone(0.88, 0.055, 1, -turn / 3), tone(0.75, 0.14, 0.12, turn))),

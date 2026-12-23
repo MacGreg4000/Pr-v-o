@@ -42,6 +42,15 @@ export async function actionItems(c: Base, list: Action[], who: (a: Action) => s
   });
   return out;
 }
+/** Une seule action, à remettre à la personne qui s'en charge. */
+export async function actionPdf(c: Base & { company: Company }, a: Action, who: (a: Action) => string, siteName: (id: string | null) => string | null | undefined): Promise<Blob> {
+  const { t } = c, [item] = await actionItems(c, [a], who, siteName);
+  const { toReportPdf } = await import('@preveo/exports/report');
+  return toReportPdf({
+    identity: identity(c.company, await logoData(c.company, c.me)), kicker: t('actions.name'), title: a.title, subtitle: [siteName(a.siteId), longDate(today())].filter(Boolean).join(' · '),
+    facts: [[t('report.company'), c.company.name], [t('exports.by'), c.me.user.fullName]], sections: [{ title: t('exports.details'), items: [item!] }],
+  });
+}
 /** Les éléments d'inventaire qui ont des photos. */
 export async function itemPhotos(c: Base, list: InventoryItem[], siteName: (id: string | null) => string | null | undefined): Promise<ReportItem[]> {
   const { t } = c, out: ReportItem[] = [], ctx = await sized(c, list.map((i) => i.id));

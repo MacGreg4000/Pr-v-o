@@ -118,6 +118,9 @@ button.cover-ring:active { box-shadow: var(--soft-out-s); }
 .see-all { font-size: 13px; font-weight: 600; text-decoration: none; }
 .see-all:hover { text-decoration: underline; }
 .rows { display: grid; gap: 7px; }
+/* Ligne de liste et son PDF, côte à côte : deux gestes distincts. */
+.with-pdf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+.with-pdf > .button { height: 100%; min-width: 52px; padding: 0 14px; border-radius: var(--radius-m); font-size: 14px; }
 .line { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: var(--radius-m); background: var(--tint-1); color: inherit; text-decoration: none; }
 a.line:hover { background: var(--tint-2); }
 .line strong, .line small { display: block; }
@@ -173,7 +176,12 @@ button.unit:hover { border-color: var(--accent); }
 /* Modules de terrain : visites, actions, échéances, inventaires. */
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; text-decoration: none; justify-self: start; }
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.input.compact { width: auto; max-width: 100%; min-height: 44px; }
+.input.compact { width: auto; max-width: 100%; min-height: 46px; }
+/* Filtres : la même pastille que les boutons groupés à côté. */
+.toolbar select.input { padding-left: 18px; border-color: transparent; border-radius: var(--radius-pill); background-color: var(--tint-1); color: var(--muted); font-size: 14px; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.toolbar select.input:hover, .toolbar select.input.chosen { color: var(--ink); }
+.toolbar select.input.chosen { background-color: var(--pop); box-shadow: 0 0 0 1px var(--accent); }
+.toolbar select.input:focus { border-color: var(--accent); }
 button.line { width: 100%; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 button.line:hover { background: var(--tint-2); }
 .line.wrap { flex-wrap: wrap; }
@@ -226,8 +234,7 @@ details summary { min-height: 44px; display: flex; align-items: center; cursor: 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-3); }
 .card { color: inherit; text-decoration: none; gap: 12px; }
 .card .grow strong, .card .grow small { display: block; }
-button.card { width: 100%; text-align: left; font: inherit; cursor: pointer; }
-a.card:hover, button.card:hover { border-color: var(--accent); }
+a.card:hover { border-color: var(--accent); }
 .figures.four { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .figure.alert strong { color: var(--danger); }
 .setting { align-items: end; }
@@ -242,6 +249,12 @@ ol.rows .line .field { flex: 1 1 220px; }
 .sync-pill::after { content: ""; position: absolute; inset: -5px 0; }
 .sync-pill.warning { background: var(--warning-soft); color: var(--ink); }
 .sync-pill.danger { background: var(--danger-soft); color: var(--danger); }
+/* Onglets d'une rubrique : ils défilent si le téléphone est trop étroit. */
+.tabs { justify-self: start; display: flex; gap: 3px; max-width: 100%; padding: 4px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--glass); }
+.tabs a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill); color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--ink); background: var(--tint-1); }
+.tabs a.active { color: var(--on-second); background: var(--second); }
+.tabs a:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
 .topbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: calc(-1 * var(--space-2)); }
 .topbar > .notice { order: 1; flex: 1 1 100%; }
 .topbar-logout { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); background: var(--glass); font-size: 14px; }
@@ -262,13 +275,6 @@ ol.rows .line .field { flex: 1 1 220px; }
 .chart-cursor { fill: var(--tint-1); }
 .chart-tip .recharts-default-tooltip { background: var(--pop) !important; border: 1px solid var(--border) !important; border-radius: var(--radius-m); box-shadow: var(--shadow-pop); }
 .chart .recharts-legend-item-text { color: var(--muted) !important; }
-.phone-only { display: none !important; }
-
-/* Écran d'ordinateur peu haut : le menu dépasserait en bas. Le reste passe par « Plus », comme sur téléphone. */
-@media (max-height: 780px) and (min-width: 1024px) and (hover: hover) {
-  .rail nav .rail-only { display: none; }
-  .rail nav .phone-only { display: block !important; }
-}
 
 /* Téléphone et écrans sans souris : la même barre, couchée en bas, avec les noms toujours visibles. */
 @media (max-width: 1023px), (hover: none) {
@@ -281,18 +287,17 @@ ol.rows .line .field { flex: 1 1 220px; }
   .brand-name strong { font-size: 17px; }
   .brand-name small { color: var(--muted); font-size: 13px; }
   .rail-end { margin: 0 0 0 auto; display: flex; }
-  /* Sur téléphone, la déconnexion est dans « Plus » et « Compte ». */
-  .topbar-logout { display: none; }
+  /* Sur téléphone, seule l'icône tient ici ; le nom reste lu par les lecteurs d'écran, et le bouton complet est dans « Compte ». */
+  .topbar-logout { width: 44px; padding: 0; justify-content: center; }
+  .topbar-logout > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rail-end .bubble-name { display: none; }
   .rail nav { position: fixed; z-index: 20; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 2px; padding: 5px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--glass); box-shadow: var(--shadow-pop); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
   .rail nav .bubble { flex: 1; min-width: 0; width: auto; height: 54px; }
   .rail nav .bubble-body { position: static; width: 100%; height: 54px; padding: 0 1px; flex-direction: column; justify-content: center; gap: 3px; border-radius: var(--radius-l); font-size: 12px; }
   .rail nav .bubble .bubble-name, .rail nav .bubble:hover .bubble-name { max-width: 100%; opacity: 1; padding: 0; }
   .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
-  .rail nav .rail-only { display: none; }
-  .rail nav .phone-only { display: block !important; }
 }
-@media (max-width: 480px) { .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .figure { padding: 12px; } .figure strong { font-size: 26px; } .figure .muted { font-size: 13px; line-height: 1.25; } .quick a { font-size: 13px; } .line .badge { padding: 3px 9px; } }
+@media (max-width: 480px) { .tabs a { padding: 0 13px; } .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .figure { padding: 12px; } .figure strong { font-size: 26px; } .figure .muted { font-size: 13px; line-height: 1.25; } .quick a { font-size: 13px; } .line .badge { padding: 3px 9px; } }
 @media (max-width: 400px) { .rail nav { left: 6px; right: 6px; } .rail nav .bubble-body { font-size: 11px; letter-spacing: -.02em; border: 0; } }
 
 .line.wrap > .prompt { flex: 1 1 100%; min-width: 0; }

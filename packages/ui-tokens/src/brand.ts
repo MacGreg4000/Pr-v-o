@@ -13,8 +13,6 @@ export const brand = {
   second: '#ff8a1f',
   /** Prend sa place quand l'entreprise a pris un rouge ou un orange sans choisir de couleur secondaire. */
   secondCool: '#22b8b0',
-  /** Et avec un turquoise : le bleu ciel de l'icône. */
-  secondSky: '#0ea5e9',
   /** Écart de teinte entre les deux bouts du dégradé, en degrés. L'icône passe du turquoise au bleu ciel. 0 = une seule teinte. */
   gradientShift: 38,
   font: 'Inter, "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif',

@@ -3,9 +3,10 @@ import { Badge, Button, Dialog, Empty, Notice, PageHead, Panel, SelectField, Til
 import { type FormEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useRows, useWrite } from '../data/store.tsx';
+import { fileData, useEngine, useRows, useWrite } from '../data/store.tsx';
 import { isEditor, usePeople, useSites } from '../lib/access.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
+import { RowPdf } from '../lib/RowPdf.tsx';
 import { shortDate } from '../lib/format.ts';
 import { useReady } from '../lib/session.tsx';
 import { BookFilter, Books, Segmented } from '../lib/widgets.tsx';
@@ -17,6 +18,10 @@ export default function Visits() {
   const [params] = useSearchParams();
   const visits = useRows('visits');
   const findings = useRows('findings');
+  const reports = useRows('visitReports');
+  const engine = useEngine();
+  /** Dernière version émise. */
+  const report = (id: string) => (reports ?? []).filter((r) => r.visitId === id).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))[0];
   const { name } = usePeople();
   const site = useSites();
   const [filter, setFilter] = useState<'all' | 'draft' | 'completed'>(params.has('brouillons') ? 'draft' : 'all');
@@ -41,14 +46,14 @@ export default function Visits() {
       </div>
       <Panel>
         {list.length ? <ul className="rows">{list.map((v) => {
-          const s = site.byId(v.siteId);
+          const s = site.byId(v.siteId), last = report(v.id);
           return (
-            <li key={v.id}><Link to={`/visites/${v.id}`} className="line">
+            <li key={v.id} className={last && 'with-pdf'}><Link to={`/visites/${v.id}`} className="line">
               <Tile icon={s?.siteType ?? 'autre'} />
               <span className="grow"><strong>{s?.name ?? '–'}</strong><small>{[shortDate(v.visitedAt), t(`visits.kinds.${v.visitKind}`), author(v), t('visits.findings', { count: count(v.id) })].filter(Boolean).join(' · ')}</small></span>
               <Books value={v.codeBooks} />
               <Badge tone={v.status === 'draft' ? 'warning' : 'success'}>{t(`visits.status.${v.status}`)}</Badge>
-            </Link></li>
+            </Link>{last && <RowPdf title={`${s?.name ?? ''} ${shortDate(v.visitedAt)}`} make={() => fileData(engine, last.pdfMediaId, me.organizationId)} />}</li>
           );
         })}</ul> : <Empty action={canCreate && <Button variant="primary" icon="add" onClick={() => setCreating(true)}>{t('visits.new')}</Button>}>{t('visits.empty')}</Empty>}
       </Panel>

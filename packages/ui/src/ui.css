@@ -33,6 +33,9 @@ a { color: var(--accent); }
 .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
 .field label { font-weight: 500; font-size: 14px; color: var(--muted); }
 .input { width: 100%; min-height: 46px; padding: 0 14px; border: 1.5px solid var(--field-line); border-radius: var(--radius-s); background: var(--field); }
+/* Flèche dessinée ici : chaque navigateur impose sinon sa propre liste. */
+select.input { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position: right 21px center, right 16px center; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+select.input option { background: var(--pop); color: var(--ink); }
 .input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
 .input[aria-invalid=true] { border-color: var(--danger); }
 .note { font-size: 13px; color: var(--muted); }

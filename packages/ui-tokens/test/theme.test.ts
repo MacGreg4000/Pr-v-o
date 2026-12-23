@@ -19,8 +19,9 @@ test('le dégradé part vers une teinte vive, jamais vers le kaki', () => {
   expect(themeVariables({ ...brand, color: '#1f6bff' })['--gradient']).toContain('calc(h + -38)');
   expect(themeVariables({ ...brand, color: '#15803d' })['--gradient']).toContain('calc(h + 38)');
 });
-test('sans choix, la couleur secondaire reste distincte de la principale', () => {
+test('sans choix, la couleur secondaire est distincte de la principale, ou identique aux boutons', () => {
   for (const c of [brand.color, ...brand.presets.map((p) => p.color)]) {
+    if (secondOf(c) === c) { expect(themeVariables({ ...brand, color: c, second: c })).toMatchObject({ '--second': themeVariables({ ...brand, color: c })['--gradient-text'], '--on-second': '#ffffff' }); continue; }
     const gap = Math.abs(hueOf(c) - hueOf(secondOf(c)));
     expect(Math.min(gap, 360 - gap), c).toBeGreaterThan(40);
   }

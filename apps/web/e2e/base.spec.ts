@@ -23,11 +23,11 @@ async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
-/** Sur téléphone, les liens hors du menu du bas passent par « Plus ». */
+/** Ouvre une page par le menu, puis par son onglet quand la rubrique en compte plusieurs. */
+const GROUP: Record<string, string> = { Actions: 'À faire', Échéances: 'À faire', Sites: 'Entreprise', Équipes: 'Entreprise', Membres: 'Entreprise', Identité: 'Entreprise', 'Délais et checklists': 'Réglages', Import: 'Réglages' };
 async function go(page: Page, name: string) {
-  const direct = page.getByRole('link', { name, exact: true });
-  if (!(await direct.first().isVisible())) await page.getByRole('link', { name: 'Plus', exact: true }).click();
-  await page.getByRole('link', { name, exact: true }).first().click();
+  await page.locator('.rail').getByRole('link', { name: name === 'Compte' ? /^Compte, / : (GROUP[name] ?? name), exact: true }).click();
+  if (GROUP[name]) await page.getByRole('navigation', { name: 'Pages de cette rubrique' }).getByRole('link', { name, exact: true }).click();
 }
 const noOverflow = async (page: Page) => {
   await expect(page.getByText('Chargement…')).toHaveCount(0);
@@ -61,7 +61,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   await shot(page, '03-accueil');
 
   await test.step('entreprise : logo, couleur, BCE', async () => {
-    await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
+    await go(page, 'Identité');
     await page.getByTestId('logo').setInputFiles('public/icon-512.png');
     await expect(page.locator('.logo-box img')).toBeVisible();
     expect(await page.locator('.brand img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
@@ -100,7 +100,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('sites', async () => {
-    await page.getByRole('link', { name: 'Sites', exact: true }).click();
+    await go(page, 'Sites');
     await page.getByRole('button', { name: 'Nouveau site' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('=1+1 Écluse');
     await page.getByLabel('Type').selectOption('chantier');
@@ -110,7 +110,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await shot(page, '05-sites');
     for (const [name, ext, magic] of [['PDF', 'pdf', '%PDF'], ['Tableur Excel', 'xlsx', 'PK'], ['CSV', 'csv', '\ufeffNom;Type']] as const) {
       await page.getByRole('button', { name: 'Exporter' }).click();
-      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: new RegExp(name) }).click()]);
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('dialog').getByRole('button', { name: new RegExp(name) }).click()]);
       expect(file.suggestedFilename()).toMatch(new RegExp(`^sites-\\d{4}-\\d\\d-\\d\\d\\.${ext}$`));
       const data = readFileSync((await file.path())!);
       expect(data.toString('utf8').startsWith(magic)).toBe(true);
@@ -121,7 +121,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
 
   let link = '';
   await test.step('inviter un collègue limité à un site', async () => {
-    await page.getByRole('link', { name: 'Membres', exact: true }).click();
+    await go(page, 'Membres');
     await page.getByRole('button', { name: 'Inviter' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Lina T.');
     await page.getByLabel('Adresse e-mail').fill('lina.t@exemple.test');
@@ -144,7 +144,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('hiérarchie', async () => {
-    await page.getByRole('link', { name: 'Équipes', exact: true }).click();
+    await go(page, 'Équipes');
     await page.getByRole('button', { name: 'Nouvelle équipe' }).click();
     await page.getByLabel('Nom', { exact: true }).fill('Équipe montage');
     await page.getByLabel('Type').selectOption('team');
@@ -183,8 +183,9 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await signIn(guest.page, 'lina.t@exemple.test', 'phrase-de-lina-2027');
     await expect(guest.page.getByRole('heading', { name: 'Bonjour, Lina' })).toBeVisible();
     await shot(guest.page, '08-telephone-accueil');
-    await expect(guest.page.getByRole('link', { name: 'Membres' })).toHaveCount(0);
     await go(guest.page, 'Sites');
+    // Les onglets réservés aux administrateurs n'apparaissent pas.
+    await expect(guest.page.getByRole('navigation', { name: 'Pages de cette rubrique' }).getByRole('link')).toHaveText(['Sites', 'Équipes']);
     await expect(guest.page.getByText('Atelier Nord')).toBeVisible();
     await expect(guest.page.getByText('Entrepôt Est')).toHaveCount(0);
     await expect(guest.page.getByRole('button', { name: 'Modifier' })).toBeVisible();
@@ -204,8 +205,11 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
 
   await test.step('nouvelle connexion avec un code de secours', async () => {
-    // Écran bas : la déconnexion reste visible et le menu ne dépasse pas.
-    await page.setViewportSize({ width: 1280, height: 640 });
+    // Écran bas : la déconnexion reste visible, et le menu entier tient sans se chevaucher.
+    await page.setViewportSize({ width: 1280, height: 560 });
+    const bottom = await page.locator('.rail nav').evaluate((n) => n.getBoundingClientRect().bottom), top = await page.locator('.rail-end').evaluate((n) => n.getBoundingClientRect().top);
+    expect(bottom).toBeLessThan(top);
+    await expect(page.locator('.rail .bubble')).toHaveCount(8);
     await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.account')).toBeInViewport({ ratio: 1 });
     await shot(page, '24-ecran-bas');
@@ -225,12 +229,12 @@ test('de la première connexion aux exports', async ({ browser }) => {
     // Aucune largeur ne doit faire déborder un écran d'administrateur, qui a le menu le plus long.
     for (const width of [360, 768, 900, 1100, 1920]) {
       await page.setViewportSize({ width, height: 844 });
-      for (const [link, path] of [['Accueil', '/'], ['Équipes', '/equipes'], ['Sites', '/sites'], ['Membres', '/membres'], ['Entreprise', '/entreprise']] as const) {
+      for (const [link, path] of [['Accueil', '/'], ['Équipes', '/equipes'], ['Sites', '/sites'], ['Membres', '/membres'], ['Identité', '/entreprise']] as const) {
         await go(page, link);
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         await expect(page.locator('.page-head')).toBeVisible();
         await noOverflow(page);
-        if (path === '/membres' || path === '/') await shot(page, `15-${width}${path.replace('/', '-')}`);
+        if (path === '/membres' || path === '/' || path === '/entreprise') await shot(page, `15-${width}${path.replace('/', '-')}`);
       }
     }
   });
@@ -238,10 +242,10 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     for (const [name, color] of [['Orange', '#c2410c'], ['Violet', '#6d3fe0'], ['Graphite', '#475569'], ['Bleu', '#1f6bff'], ['Bleu canard', '#0b827a']] as const) {
-      await page.getByRole('link', { name: 'Entreprise', exact: true }).click();
+      await go(page, 'Identité');
       await page.getByRole('group', { name: 'Couleur principale' }).getByRole('button', { name, exact: true }).click();
       await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--brand'))).toBe(color);
-      await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+      await go(page, 'Accueil');
       await expect(page.getByText('étapes terminées').or(page.getByText('Vos sites')).first()).toBeVisible();
       await shot(page, `16-${name}`);
     }
@@ -250,12 +254,12 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Bonjour, Claire' })).toBeVisible();
     expect(await scheme()).toBe('dark');
-    await page.getByRole('link', { name: 'Équipes', exact: true }).click();
+    await go(page, 'Équipes');
     await expect(page.getByRole('button', { name: /^SIPP/ })).toBeVisible();
     await shot(page, '17-sombre-equipes');
     await page.getByRole('button', { name: 'Mode clair' }).click();
     expect(await scheme()).toBe('light');
-    await page.getByRole('link', { name: 'Accueil', exact: true }).click();
+    await go(page, 'Accueil');
     await page.getByRole('link', { name: 'Nouvelle visite' }).click();
     await expect(page.getByRole('dialog', { name: 'Nouvelle visite' })).toBeVisible();
     await expect(page).toHaveURL(/\/visites\?nouveau$/);
@@ -285,19 +289,25 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await expect(page.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });
     await expect(page.getByText('Terminée').or(page.getByText('Rapports')).first()).toBeVisible();
     await shot(page, '19-visite-emise');
+    // Le rapport s'ouvre aussi depuis la liste des visites.
+    await go(page, 'Visites');
+    const [fromList] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^PDF : / }).first().click()]);
+    expect(readFileSync(await fromList.path()).toString('latin1', 0, 4)).toBe('%PDF');
+    await shot(page, '29-visites');
   });
   await test.step('photos : dès la création d\'une action, sur téléphone', async () => {
     const phone = await open(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const p = phone.page;
     await signIn(p, 'karim.b@exemple.test');
     await expect(p.getByRole('heading', { name: 'Bonjour, Karim' })).toBeVisible();
-    await go(p, 'Plus');
-    await expect(p.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
-    if (SHOTS) await p.screenshot({ path: `${SHOTS}/25-plus.png`, fullPage: true });
+    await expect(p.getByRole('button', { name: 'Se déconnecter' })).toBeInViewport({ ratio: 1 });
     // Face ID ou empreinte : un lecteur simulé par le navigateur, qui reconnaît toujours la personne.
     const cdp = await phone.context.newCDPSession(p);
     await cdp.send('WebAuthn.enable');
     const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    await go(p, 'Équipes');
+    await noOverflow(p);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/25-telephone-onglets.png` });
     await go(p, 'Compte');
     await p.getByRole('button', { name: "Activer Face ID ou l'empreinte" }).click();
     const ask = p.getByRole('dialog');
@@ -308,7 +318,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await ask.getByRole('button', { name: "Activer Face ID ou l'empreinte" }).click();
     await expect(p.getByText('activé le')).toBeVisible();
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/26-faceid-compte.png`, fullPage: true });
-    await p.getByRole('button', { name: 'Se déconnecter' }).click();
+    await p.getByRole('button', { name: 'Se déconnecter' }).last().click();
     const ring = p.getByRole('button', { name: "Utiliser Face ID ou l'empreinte" });
     await expect(ring).toBeVisible();
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/27-faceid.png` });
@@ -360,7 +370,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await noOverflow(p);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/23-equipement-photos.png` });
     await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-    await p.getByRole('button', { name: /Extincteur du hall/ }).click();
+    await p.locator('button.line', { hasText: 'Extincteur du hall' }).click();
     await expect(dialog.locator('.thumb img')).toHaveCount(1);
     await dialog.getByTestId('photos').setInputFiles('public/icon-192.png');
     await expect(dialog.locator('.thumb img')).toHaveCount(2);
@@ -371,13 +381,20 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.reload();
     await expect(page.locator('.sync-pill')).toBeVisible();
     await go(page, 'Actions');
-    await page.getByRole('button', { name: /Réparer le garde-corps/ }).click();
+    await page.locator('button.line', { hasText: 'Réparer le garde-corps' }).click();
     const images = page.getByRole('dialog').locator('.thumb img');
     await expect(images).toHaveCount(2);
     await expect.poll(() => images.evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await expect(page.getByRole('button', { name: 'Prendre une photo' })).toBeHidden();
     // Et elles sont dans le PDF des actions.
     await page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+    // Le PDF d'une seule action, puis celui de la liste : un geste chacun.
+    for (const [name, file] of [[/^PDF : Réparer le garde-corps/, 'action.pdf'], ['PDF de la liste : Actions', 'liste-actions.pdf']] as const) {
+      const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
+      expect(readFileSync(await d.path()).toString('latin1', 0, 4)).toBe('%PDF');
+      if (SHOTS) await d.saveAs(`${SHOTS}/${file}`);
+    }
+    await shot(page, '28-actions');
     await page.getByRole('button', { name: 'Exporter' }).click();
     const actionsPdf = page.waitForEvent('download');
     await page.getByRole('dialog').getByRole('button', { name: /^PDF/ }).click();
@@ -386,7 +403,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     if (SHOTS) await pdf.saveAs(`${SHOTS}/actions.pdf`);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Clôturées' }).click();
-    await page.getByRole('button', { name: /Dégager la sortie/ }).click();
+    await page.locator('button.line', { hasText: 'Dégager la sortie' }).click();
     await expect(page.getByRole('dialog').locator('.thumb img')).toHaveCount(1);
     await page.getByRole('button', { name: 'Fermer' }).click();
     await go(page, 'Inventaires');
@@ -395,7 +412,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     expect(readFileSync(await inventory.path()).toString('latin1').split('/DCTDecode').length - 1).toBe(2);
     if (SHOTS) await inventory.saveAs(`${SHOTS}/inventaire.pdf`);
     await page.goto(sheet);
-    await page.getByRole('button', { name: /Extincteur du hall/ }).click();
+    await page.locator('button.line', { hasText: 'Extincteur du hall' }).click();
     await expect(images).toHaveCount(2);
     await expect.poll(() => images.evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
     await images.first().locator('xpath=ancestor::span[1]').getByRole('button', { name: 'Supprimer' }).click();
@@ -406,7 +423,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
   });
   await test.step('notifications : clochette, activation et message reçu', async () => {
     await go(page, 'Actions');
-    await page.getByRole('button', { name: /Réparer le garde-corps/ }).click();
+    await page.locator('button.line', { hasText: 'Réparer le garde-corps' }).click();
     await page.getByRole('dialog').getByLabel('Confiée à').selectOption({ label: 'Karim B.' });
     await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.locator('.sync-pill')).toContainText('Synchronisé', { timeout: 20_000 });

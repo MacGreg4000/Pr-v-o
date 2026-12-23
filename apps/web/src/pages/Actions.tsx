@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useEngine, useRows, useWrite } from '../data/store.tsx';
 import { isEditor, usePeople, useSites } from '../lib/access.ts';
-import { actionItems, actionState, PRIORITY_TONE } from '../lib/reports.ts';
+import { actionItems, actionPdf, actionState, PRIORITY_TONE } from '../lib/reports.ts';
 import { ExportButton } from '../lib/ExportButton.tsx';
+import { RowPdf } from '../lib/RowPdf.tsx';
 import { shortDate, today } from '../lib/format.ts';
 import { useReady, useSession } from '../lib/session.tsx';
 import { BookFilter, BookPicker, Books, DraftThumb, PhotoField, PhotoInput, Segmented, Thumb, useAddPhoto } from '../lib/widgets.tsx';
@@ -21,7 +22,7 @@ export const tone = (a: Action) => (!isOpen(a) ? 'success' : ({ late: 'danger', 
 export default function Actions() {
   const { t } = useTranslation();
   const engine = useEngine();
-  const { me } = useReady();
+  const { me, company } = useReady();
   const [params, setParams] = useSearchParams();
   const rows = useRows('actions');
   const { teams } = usePeople();
@@ -64,18 +65,18 @@ export default function Actions() {
       <div className="toolbar">
         <Segmented label={t('actions.title')} value={state} onChange={setState} options={[['open', t('actions.open')], ['closed', t('actions.closed')], ['all', t('actions.all')]]} />
         <Segmented label={t('actions.assignee')} value={scope} onChange={setScope} options={[['mine', me.role === 'contributor' ? t('actions.team') : t('actions.mine')], ['all', t('actions.all')]]} />
-        <select className="input compact" aria-label={t('actions.site')} value={siteId} onChange={(e) => setSiteId(e.target.value)}><option value="">{t('inventory.noSite')}</option>{site.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        <select className={`input compact ${siteId ? 'chosen' : ''}`} aria-label={t('actions.site')} value={siteId} onChange={(e) => setSiteId(e.target.value)}><option value="">{t('inventory.noSite')}</option>{site.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <BookFilter value={book} onChange={setBook} />
       </div>
       {lateOnly && <Notice tone="warning">{t('actions.late')}</Notice>}
       <Panel>
         {list.length ? <ul className="rows">{list.map((a) => (
-          <li key={a.id}><button type="button" className="line" onClick={() => setEdited(a)}>
+          <li key={a.id} className="with-pdf"><button type="button" className="line" onClick={() => setEdited(a)}>
             <span className={`dot ${tone(a)}`} aria-hidden="true" />
             <span className="grow"><strong>{a.title}</strong><small>{[site.name(a.siteId), who(a), a.dueDate && `${t('actions.due')} ${shortDate(a.dueDate)}`].filter(Boolean).join(' · ')}</small></span>
             <Books value={a.codeBooks} />
             <Badge tone={tone(a)}>{isOpen(a) && urgency(a.dueDate, today()) === 'late' ? t('actions.late') : t(`actions.status.${a.status}`)}</Badge>
-          </button></li>
+          </button><RowPdf list="actions" title={a.title} make={() => actionPdf({ t, engine, me, company: company! }, a, who, site.name)} /></li>
         ))}</ul> : <Empty>{t('actions.empty')}</Empty>}
       </Panel>
       {edited && <ActionDialog action={edited === 'new' ? null : edited} onClose={() => setEdited(null)} />}

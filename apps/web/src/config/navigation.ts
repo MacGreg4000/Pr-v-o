@@ -1,23 +1,29 @@
 import { can, type Role } from '@preveo/shared';
 import type { IconName } from '@preveo/ui';
 
-type Label = 'home' | 'visits' | 'actions' | 'deadlines' | 'inventory' | 'more' | 'settings' | 'ai' | 'import' | 'teams' | 'sites' | 'members' | 'company';
+type Tab = { path: string; label: 'actions' | 'deadlines' | 'sites' | 'teams' | 'members' | 'identity' | 'rules' | 'import' | 'ai' | 'home' | 'visits' | 'inventory'; visible: (role: Role) => boolean };
+export type Group = { label: 'home' | 'visits' | 'todo' | 'inventory' | 'company' | 'settings'; icon: IconName; tabs: Tab[]; end?: true };
+const all = () => true;
 /**
  * Ordre et contenu du menu : à modifier ici, sans toucher aux écrans.
- * « phone » : dans le menu du bas du téléphone (cinq places au plus) ; le reste passe par « Plus ».
+ * Une entrée réunit les pages qui vont ensemble ; elles deviennent des onglets en haut de l'écran.
+ * Cinq entrées au plus, pour tenir en bas du téléphone et sur un écran d'ordinateur peu haut. « end » : à part, près du compte.
  */
-export const navigation: { path: string; label: Label; icon: IconName; visible: (role: Role) => boolean; phone?: boolean; rail?: false }[] = [
-  { path: '/', label: 'home', icon: 'home', visible: () => true, phone: true },
-  { path: '/visites', label: 'visits', icon: 'visit', visible: () => true, phone: true },
-  { path: '/actions', label: 'actions', icon: 'action', visible: () => true, phone: true },
-  { path: '/inventaires', label: 'inventory', icon: 'inventory', visible: () => true, phone: true },
-  { path: '/echeances', label: 'deadlines', icon: 'calendar', visible: () => true },
-  { path: '/plus', label: 'more', icon: 'more', visible: () => true, phone: true, rail: false },
-  { path: '/sites', label: 'sites', icon: 'site', visible: () => true },
-  { path: '/equipes', label: 'teams', icon: 'teams', visible: () => true },
-  { path: '/membres', label: 'members', icon: 'members', visible: can.manageMembers },
-  { path: '/entreprise', label: 'company', icon: 'settings', visible: can.manageCompany },
-  { path: '/reglages', label: 'settings', icon: 'edit', visible: (r) => r === 'admin' || r === 'editor' },
-  { path: '/ia', label: 'ai', icon: 'ai', visible: () => true },
-  { path: '/import', label: 'import', icon: 'upload', visible: (r) => r === 'admin' },
+const navigation: Group[] = [
+  { label: 'home', icon: 'home', tabs: [{ path: '/', label: 'home', visible: all }] },
+  { label: 'visits', icon: 'visit', tabs: [{ path: '/visites', label: 'visits', visible: all }] },
+  { label: 'todo', icon: 'action', tabs: [{ path: '/actions', label: 'actions', visible: all }, { path: '/echeances', label: 'deadlines', visible: all }] },
+  { label: 'inventory', icon: 'inventory', tabs: [{ path: '/inventaires', label: 'inventory', visible: all }] },
+  { label: 'company', icon: 'site', tabs: [
+    { path: '/sites', label: 'sites', visible: all }, { path: '/equipes', label: 'teams', visible: all },
+    { path: '/membres', label: 'members', visible: can.manageMembers }, { path: '/entreprise', label: 'identity', visible: can.manageCompany },
+  ] },
+  { label: 'settings', icon: 'settings', end: true, tabs: [
+    { path: '/reglages', label: 'rules', visible: (r) => r === 'admin' || r === 'editor' }, { path: '/import', label: 'import', visible: (r) => r === 'admin' }, { path: '/ia', label: 'ai', visible: all },
+  ] },
 ];
+
+/** Le menu d'un rôle : les pages interdites et les entrées vides disparaissent. */
+export const menuFor = (role: Role): Group[] => navigation.map((g) => ({ ...g, tabs: g.tabs.filter((x) => x.visible(role)) })).filter((g) => g.tabs.length);
+/** Entrée à allumer, y compris sur une fiche ouverte depuis une liste. Une tournée appartient aux inventaires. */
+export const isInGroup = (g: Group, pathname: string) => g.tabs.some((x) => pathname === x.path || (x.path !== '/' && pathname.startsWith(`${x.path}/`))) || (g.label === 'inventory' && pathname.startsWith('/tournees/'));

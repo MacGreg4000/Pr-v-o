@@ -1,5 +1,5 @@
 import { type CodeBook, CONTROL_STATES, type ControlState } from '@preveo/shared';
-import { Badge, Button, Empty, PageHead, Panel, Tile } from '@preveo/ui';
+import { Badge, Empty, PageHead, Panel, Tile } from '@preveo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -16,7 +16,6 @@ export const STATE_TONE: Record<ControlState, 'danger' | 'warning' | 'success' |
 
 export default function Inventory() {
   const { t } = useTranslation();
-  const engine = useEngine();
   const { me } = useReady();
   const types = useRows('inventoryTypes');
   const items = useRows('inventoryItems');
@@ -31,9 +30,7 @@ export default function Inventory() {
   return (
     <>
       <PageHead title={t('inventory.title')} sub={t('inventory.sub')}>
-        <ExportButton list="inventory" title={t('inventory.overview')} columns={[{ label: t('inventory.title'), width: 18 }, { label: t('inventory.number'), width: 9 }, { label: t('inventory.label'), width: 22 }, { label: t('inventory.site'), width: 14 }, { label: t('inventory.control'), width: 18 }, { label: t('inventory.last'), width: 11, type: 'date' }, { label: t('inventory.next'), width: 11, type: 'date' }, { label: t('inventory.state'), width: 14 }]}
-          rows={() => rows.map((c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: PRINT_TONE[STATE_TONE[c.state]] }])}
-          details={async () => { const seen = await itemPhotos({ t, engine, me }, [...new Map(rows.map((c) => [c.item.id, c.item])).values()], site.name); return { sections: seen.length ? [{ title: t('exports.photos'), count: seen.length, items: seen }] : [] }; }} />
+        <InventoryExport title={t('inventory.overview')} rows={rows} />
         {me.role === 'admin' && <Link className="button" to="/reglages#inventaires">{t('inventory.enable')}</Link>}
       </PageHead>
       <div className="toolbar"><Segmented label={t('inventory.title')} value={view} onChange={setView} options={[['types', t('inventory.title')], ['table', t('inventory.overview')]]} /></div>
@@ -51,7 +48,7 @@ export default function Inventory() {
       ) : (
         <>
           <div className="toolbar">
-            <select className="input compact" aria-label={t('inventory.state')} value={state} onChange={(e) => setState(e.target.value as ControlState | '')}><option value="">{t('inventory.all')}</option>{CONTROL_STATES.map((s) => <option key={s} value={s}>{t(`inventory.states.${s}`)}</option>)}</select>
+            <select className={`input compact ${state ? 'chosen' : ''}`} aria-label={t('inventory.state')} value={state} onChange={(e) => setState(e.target.value as ControlState | '')}><option value="">{t('inventory.all')}</option>{CONTROL_STATES.map((s) => <option key={s} value={s}>{t(`inventory.states.${s}`)}</option>)}</select>
             <BookFilter value={book} onChange={setBook} />
           </div>
           <Panel>{rows.length ? <ul className="rows">{rows.map((c) => (
@@ -63,7 +60,20 @@ export default function Inventory() {
           ))}</ul> : <Empty>{t('inventory.empty')}</Empty>}</Panel>
         </>
       )}
-      {!enabled.length && <Empty action={me.role === 'admin' && <Button onClick={() => history.pushState(null, '', '/reglages')}>{t('inventory.enable')}</Button>}>{t('inventory.disabled')}</Empty>}
+      {!enabled.length && <Empty action={me.role === 'admin' && <Link className="button" to="/reglages">{t('inventory.enable')}</Link>}>{t('inventory.disabled')}</Empty>}
     </>
+  );
+}
+
+/** Export des contrôles affichés, avec les photos des éléments : tableau global ou un seul inventaire. */
+export function InventoryExport({ title, rows }: { title: string; rows: NonNullable<ReturnType<typeof useDeadlines>>['controls'] }) {
+  const { t } = useTranslation();
+  const engine = useEngine();
+  const { me } = useReady();
+  const site = useSites();
+  return (
+    <ExportButton list="inventory" title={title} columns={[{ label: t('inventory.title'), width: 18 }, { label: t('inventory.number'), width: 9 }, { label: t('inventory.label'), width: 22 }, { label: t('inventory.site'), width: 14 }, { label: t('inventory.control'), width: 18 }, { label: t('inventory.last'), width: 11, type: 'date' }, { label: t('inventory.next'), width: 11, type: 'date' }, { label: t('inventory.state'), width: 14 }]}
+      rows={() => rows.map((c) => [c.type.label, c.item.internalNumber, c.item.label, site.name(c.item.siteId) ?? '', c.schedule?.label ?? '', c.last?.inspection.inspectedOn ?? null, c.nextDueOn, { text: t(`inventory.states.${c.state}`), tone: PRINT_TONE[STATE_TONE[c.state]] }])}
+      details={async () => { const seen = await itemPhotos({ t, engine, me }, [...new Map(rows.map((c) => [c.item.id, c.item])).values()], site.name); return { sections: seen.length ? [{ title: t('exports.photos'), count: seen.length, items: seen }] : [] }; }} />
   );
 }

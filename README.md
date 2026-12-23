@@ -126,7 +126,7 @@ Un e-mail groupé par personne, du lundi au vendredi à partir de 7 h, seulement
    ```
 
    Port 587 : écrire `smtp://` au lieu de `smtps://`. Dans l'utilisateur et le mot de passe, `@` s'écrit `%40`, `#` `%23`, `/` `%2F`, `:` `%3A` et `%` `%25`. Puis `sudo docker compose up -d --wait`.
-2. Dans l'app, « Entreprise » : « M'envoyer un e-mail d'essai », puis « Envoyer les rappels aux membres ».
+2. Dans l'app, « Entreprise », onglet « Identité » : « M'envoyer un e-mail d'essai », puis « Envoyer les rappels aux membres ».
 
 Dès que `SMTP_URL` est rempli, les invitations et les mots de passe oubliés partent aussi par e-mail. Chacun peut couper ses rappels dans « Mon compte ». `REMINDER_HOUR` change l'heure. Si l'envoi échoue, l'app réessaie toutes les heures ; la raison est dans `sudo docker compose logs api`.
 

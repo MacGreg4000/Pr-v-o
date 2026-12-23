@@ -9,7 +9,7 @@ import { byText, shortDate, today } from '../lib/format.ts';
 import { useReady } from '../lib/session.tsx';
 import { PhotoField, useAddPhoto } from '../lib/widgets.tsx';
 import { useDeadlines } from './Deadlines.tsx';
-import { STATE_TONE } from './Inventory.tsx';
+import { InventoryExport, STATE_TONE } from './Inventory.tsx';
 
 export default function InventoryType() {
   const { id } = useParams();
@@ -32,6 +32,7 @@ export default function InventoryType() {
     <>
       <Link to="/inventaires" className="back"><Icon name="back" size={18} />{t('inventory.title')}</Link>
       <PageHead title={type.label} sub={(schedules ?? []).filter((s) => s.typeId === type.id && !s.itemId).map((s) => `${s.label} : ${s.periodicityMonths ? `${s.periodicityMonths} mois` : t('settings.toComplete')}`).join(' · ')}>
+        {mine.length > 0 && <InventoryExport title={type.label} rows={data.controls.filter((c) => c.type.id === type.id)} />}
         {editor && mine.length > 0 && <Button variant="primary" icon="check" onClick={() => setTour(true)}>{t('inventory.startTour')}</Button>}
         {editor && <Button icon="add" onClick={() => setEdited('new')}>{t('inventory.newItem')}</Button>}
       </PageHead>

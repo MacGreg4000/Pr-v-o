@@ -2,8 +2,8 @@ import { Avatar, Button, Icon } from '@preveo/ui';
 import { brand } from '@preveo/ui-tokens';
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
-import { navigation } from './config/navigation.ts';
+import { Link as To, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { type Group, isInGroup, menuFor } from './config/navigation.ts';
 import { DataProvider } from './data/store.tsx';
 import { Bell, NotificationsProvider } from './lib/Bell.tsx';
 import { Cover } from './lib/Cover.tsx';
@@ -31,7 +31,6 @@ const Inventory = lazy(() => import('./pages/Inventory.tsx'));
 const InventoryType = lazy(() => import('./pages/InventoryType.tsx'));
 const Tour = lazy(() => import('./pages/Tour.tsx'));
 const Settings = lazy(() => import('./pages/Settings.tsx'));
-const More = lazy(() => import('./pages/More.tsx'));
 const Ai = lazy(() => import('./pages/Ai.tsx'));
 const AiConsent = lazy(() => import('./pages/Ai.tsx').then((m) => ({ default: m.AiConsent })));
 const Import = lazy(() => import('./pages/Import.tsx'));
@@ -56,7 +55,15 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
   const { t } = useTranslation();
   const { switchTo } = useSession();
   const { me, company } = useReady();
-  const items = navigation.filter((n) => n.visible(me.role));
+  const { pathname } = useLocation();
+  const groups = menuFor(me.role);
+  const allowed = (path: string) => groups.some((g) => g.tabs.some((x) => x.path === path));
+  // Les onglets sont sur les pages du groupe, pas sur une fiche ouverte depuis l'une d'elles.
+  const tabs = groups.find((g) => g.tabs.length > 1 && g.tabs.some((x) => x.path === pathname))?.tabs;
+  const entry = (g: Group) => {
+    const open = isInGroup(g, pathname);
+    return <To key={g.label} to={g.tabs[0]!.path} aria-current={open || undefined} className={`bubble ${open ? 'active' : ''}`}><span className="bubble-body"><Icon name={g.icon} /><span className="bubble-name">{t(`nav.${g.label}`)}</span></span></To>;
+  };
   const logo = logoUrl(company);
   return (
     <div className="app">
@@ -64,17 +71,19 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
         <NavLink to="/" className="brand" aria-label={brand.appName}>{logo ? <img src={logo} alt="" /> : <Mark />}</NavLink>
         <p className="brand-name"><strong>{brand.appName}</strong><small>{company?.name}</small></p>
         <nav aria-label={t('nav.main')}>
-          {items.map((n) => <NavLink key={n.path} to={n.path} end={n.path === '/'} className={`bubble ${n.phone ? '' : 'rail-only'} ${n.rail === false ? 'phone-only' : ''}`}><span className="bubble-body"><Icon name={n.icon} /><span className="bubble-name">{t(`nav.${n.label}`)}</span></span></NavLink>)}
+          {groups.filter((g) => !g.end).map(entry)}
         </nav>
         <div className="rail-end">
+          {groups.filter((g) => g.end).map(entry)}
           <ThemeButton />
-          <NavLink to="/compte" className="bubble account"><span className="bubble-body"><Avatar name={me.user.fullName} /><span className="bubble-name">{me.user.fullName}</span></span></NavLink>
+          <NavLink to="/compte" aria-label={t('nav.accountOf', { name: me.user.fullName })} className="bubble account"><span className="bubble-body"><Avatar name={me.user.fullName} /><span className="bubble-name">{me.user.fullName}</span></span></NavLink>
         </div>
       </aside>
       <main className="content">
         {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
         <div className="topbar"><SyncBar /><Bell /><LogoutButton place="topbar" /></div>
         {update.ready && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={update.apply}>{t('update.reload')}</Button></div>}
+        {tabs && <nav className="tabs" aria-label={t('nav.pages')}>{tabs.map((x) => <NavLink key={x.path} to={x.path}>{t(`nav.${x.label}`)}</NavLink>)}</nav>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -85,15 +94,14 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
             <Route path="/inventaires" element={<Inventory />} />
             <Route path="/inventaires/:id" element={<InventoryType />} />
             <Route path="/tournees/:id" element={<Tour />} />
-            <Route path="/plus" element={<More />} />
-            {items.some((n) => n.path === '/reglages') && <Route path="/reglages" element={<Settings />} />}
+            {allowed('/reglages') && <Route path="/reglages" element={<Settings />} />}
             <Route path="/ia" element={<Ai />} />
             <Route path="/ia/autoriser" element={<AiConsent />} />
-            {items.some((n) => n.path === '/import') && <Route path="/import" element={<Import />} />}
+            {allowed('/import') && <Route path="/import" element={<Import />} />}
             <Route path="/equipes" element={<Teams />} />
             <Route path="/sites" element={<Sites />} />
-            {items.some((n) => n.path === '/membres') && <Route path="/membres" element={<Members />} />}
-            {items.some((n) => n.path === '/entreprise') && <Route path="/entreprise" element={<Company />} />}
+            {allowed('/membres') && <Route path="/membres" element={<Members />} />}
+            {allowed('/entreprise') && <Route path="/entreprise" element={<Company />} />}
             <Route path="/compte" element={<Account />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
