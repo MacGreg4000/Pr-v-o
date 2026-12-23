@@ -6,7 +6,6 @@ import { PushSettings } from '../lib/Bell.tsx';
 import { api } from '../lib/api.ts';
 import { dateTime } from '../lib/format.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
-import { LogoutButton } from '../lib/LogoutButton.tsx';
 import { PasskeySettings } from '../lib/PasskeySettings.tsx';
 import { useReady, useSession } from '../lib/session.tsx';
 import { PasswordField } from './Login.tsx';
@@ -30,7 +29,7 @@ export function Account() {
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
-      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`}><LogoutButton /></PageHead>
+      <PageHead title={t('account.title')} sub={`${me.user.email}, ${t(`roles.${me.role}`).toLowerCase()}`} />
       <div className="grid">
         <Panel title={t('account.profile')}><form className="stack" onSubmit={saveProfile}>
           <TextField label={t('link.fullName')} value={fullName} onChange={setFullName} autoComplete="name" required />

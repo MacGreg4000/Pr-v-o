@@ -209,7 +209,7 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await page.setViewportSize({ width: 1280, height: 560 });
     const bottom = await page.locator('.rail nav').evaluate((n) => n.getBoundingClientRect().bottom), top = await page.locator('.rail-end').evaluate((n) => n.getBoundingClientRect().top);
     expect(bottom).toBeLessThan(top);
-    await expect(page.locator('.rail .bubble')).toHaveCount(8);
+    await expect(page.locator('.rail .bubble')).toHaveCount(9);
     await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.account')).toBeInViewport({ ratio: 1 });
     await shot(page, '24-ecran-bas');

@@ -78,11 +78,12 @@ function Shell({ update }: { update: ReturnType<typeof useUpdate> }) {
           {groups.filter((g) => g.end).map(entry)}
           <ThemeButton />
           <NavLink to="/compte" aria-label={t('nav.accountOf', { name: me.user.fullName })} className="bubble account"><span className="bubble-body"><Avatar name={me.user.fullName} /><span className="bubble-name">{me.user.fullName}</span></span></NavLink>
+          <LogoutButton />
         </div>
       </aside>
       <main className="content">
         {me.organizations.length > 1 && <select className="input organization" aria-label={t('nav.organization')} value={me.organizationId} onChange={(e) => void switchTo(e.target.value)}>{me.organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>}
-        <div className="topbar"><SyncBar /><Bell /><LogoutButton place="topbar" /></div>
+        <div className="topbar"><SyncBar /><Bell /></div>
         {update.ready && <div className="notice success row"><span>{t('update.ready')}</span><Button variant="link" onClick={update.apply}>{t('update.reload')}</Button></div>}
         {tabs && <nav className="tabs" aria-label={t('nav.pages')}>{tabs.map((x) => <NavLink key={x.path} to={x.path}>{t(`nav.${x.label}`)}</NavLink>)}</nav>}
         <Suspense fallback={<p className="muted">{t('common.loading')}</p>}>
