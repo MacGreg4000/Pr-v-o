@@ -71,6 +71,13 @@
       "when": 1797811204005,
       "tag": "0010_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797897604005,
+      "tag": "0011_passkeys",
+      "breakpoints": true
     }
   ]
 }

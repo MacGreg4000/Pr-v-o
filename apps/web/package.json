@@ -15,6 +15,7 @@
     "@preveo/shared": "workspace:*",
     "@preveo/ui": "workspace:*",
     "@preveo/ui-tokens": "workspace:*",
+    "@simplewebauthn/browser": "^14.2.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "i18next": "^27.2.16",

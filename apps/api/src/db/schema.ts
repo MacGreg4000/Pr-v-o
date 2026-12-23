@@ -41,6 +41,22 @@ export const authTokens = pgTable('auth_tokens', {
   expiresAt: at('expires_at').notNull(),
   usedAt: at('used_at'),
 });
+export const passkeys = pgTable('passkeys', {
+  id: id(),
+  userId: uuid('user_id').notNull(),
+  credentialId: text('credential_id').notNull(),
+  publicKey: bytea('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+  transports: text('transports').array().notNull().default([]),
+  label: text('label').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+  lastUsedAt: at('last_used_at'),
+});
+export const passkeyChallenges = pgTable('passkey_challenges', {
+  challenge: text('challenge').primaryKey(),
+  sessionId: uuid('session_id'),
+  expiresAt: at('expires_at').notNull(),
+});
 export const organizations = pgTable('organizations', {
   id: id(),
   requireMfa: boolean('require_mfa').notNull().default(false),

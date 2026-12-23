@@ -68,6 +68,7 @@ Contenu à prévoir : checklists de départ rédigées par toi (bureau, entrepô
 - [ ] Avis obligatoires (« 3 feux verts »), document d'identification du SIPP
 - [ ] Plans avec repères, repris de BTP-Report
 - [ ] App native, si les mesures des pilotes le justifient (`ARCHITECTURE.md` §3)
-- [ ] Clés d'accès, connexion Microsoft 365 ou Google
+- [x] Clés d'accès : Face ID, empreinte ou équivalent (étape 19)
+- [ ] Connexion Microsoft 365 ou Google
 - [ ] Dictée transformée en brouillon de constat, toujours validée par l'utilisateur
 - [ ] Registre des faits de tiers, sans dossier individuel

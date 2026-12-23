@@ -15,7 +15,7 @@ B modifie 0 attendu|0
 ok refusé : B insère dans A [42501]
 sans contexte (0,0,0) attendu|0|0|0
 liens valide=1 revoque=0 attendu|1|0
-tables|47
+tables|49
 ok refusé : numéro interne en double [23505]
 ok refusé : au-delà du légal sans motif [23514]
 ok refusé : rapport émis sans PDF [23514]

@@ -10,6 +10,7 @@ import { audit, inOrg, membershipsOf, type OrgContext, requireOrg, requireRecent
 import { NO_PASSWORD } from '../lib/crypto.ts';
 import { AppError, notFound } from '../lib/errors.ts';
 import { createAuthLink } from './auth.ts';
+import { forgetPasskeys } from './passkeys.ts';
 
 const idParam = z.object({ id: z.uuid() });
 type Access = z.output<typeof accessSchema>;
@@ -155,6 +156,8 @@ export function memberRoutes(app: FastifyInstance, s: Services) {
       await findMember(tx, c, id);
       await tx.update(users).set({ totpEnabledAt: null, totpSecretEnc: null, totpLastStep: null, recoveryHashes: [] }).where(eq(users.id, id));
       await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, id), isNull(sessions.revokedAt)));
+      // Même geste qu'un téléphone perdu : ses connexions par Face ID ou empreinte partent aussi.
+      await forgetPasskeys(tx, id);
       await audit(tx, c, 'update', 'member_code', id);
     });
     return { ok: true };

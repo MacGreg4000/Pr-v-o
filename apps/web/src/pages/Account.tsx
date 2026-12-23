@@ -7,6 +7,7 @@ import { api } from '../lib/api.ts';
 import { dateTime } from '../lib/format.ts';
 import { useAction, useResource } from '../lib/hooks.ts';
 import { LogoutButton } from '../lib/LogoutButton.tsx';
+import { PasskeySettings } from '../lib/PasskeySettings.tsx';
 import { useReady, useSession } from '../lib/session.tsx';
 import { PasswordField } from './Login.tsx';
 import { MfaSetup } from './MfaSetup.tsx';
@@ -22,8 +23,10 @@ export function Account() {
   const [next, setNext] = useState('');
   const [dialog, setDialog] = useState<'enable' | 'disable' | null>(null);
   const [digits, setDigits] = useState('');
+  // Un nouveau mot de passe retire les accès par Face ID : la liste est relue.
+  const [changes, setChanges] = useState(0);
   const saveProfile = async (e: FormEvent) => { e.preventDefault(); if (await profile.run(async () => { await api('PATCH', '/me', { fullName }); await refresh(); })) notify(t('common.saved')); };
-  const savePassword = async (e: FormEvent) => { e.preventDefault(); if (await password.run(() => api('POST', '/me/password', { current, next }))) { setCurrent(''); setNext(''); notify(t('account.passwordDone')); void devices.reload(); } };
+  const savePassword = async (e: FormEvent) => { e.preventDefault(); if (await password.run(() => api('POST', '/me/password', { current, next }))) { setCurrent(''); setNext(''); notify(t('account.passwordDone')); setChanges(changes + 1); void devices.reload(); } };
   const disable = async (e: FormEvent) => { e.preventDefault(); if (await code.run(async () => { await api('POST', '/me/totp/disable', { code: digits }); await refresh(); })) setDialog(null); };
   return (
     <>
@@ -50,6 +53,7 @@ export function Account() {
         {password.error && <Notice tone="danger">{password.error}</Notice>}
         <div><Button variant="primary" type="submit" busy={password.busy} disabled={next.length < 12}>{t('common.save')}</Button></div>
       </form></Panel>
+      <Panel title={t('passkey.title')} sub={t('passkey.sub')}><PasskeySettings key={changes} /></Panel>
       <Panel title={t('bell.title')} sub={t('bell.sub')}><PushSettings /></Panel>
       <Panel title={t('reminders.title')} sub={t('reminders.mineSub')}>
         <Checkbox label={t('reminders.mine')} checked={me.reminders} onChange={(on) => void reminders.run(async () => { await api('PUT', '/me/reminders', { reminders: on }); await refresh(); })} />

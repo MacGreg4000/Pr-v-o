@@ -294,6 +294,33 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await go(p, 'Plus');
     await expect(p.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/25-plus.png`, fullPage: true });
+    // Face ID ou empreinte : un lecteur simulé par le navigateur, qui reconnaît toujours la personne.
+    const cdp = await phone.context.newCDPSession(p);
+    await cdp.send('WebAuthn.enable');
+    const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    await go(p, 'Compte');
+    await p.getByRole('button', { name: "Activer Face ID ou l'empreinte" }).click();
+    const ask = p.getByRole('dialog');
+    await ask.getByLabel('Mot de passe actuel').fill('mauvais');
+    await ask.getByRole('button', { name: "Activer Face ID ou l'empreinte" }).click();
+    await expect(ask.getByRole('alert')).toHaveText('Mot de passe actuel incorrect.');
+    await ask.getByLabel('Mot de passe actuel').fill(PASSWORD);
+    await ask.getByRole('button', { name: "Activer Face ID ou l'empreinte" }).click();
+    await expect(p.getByText('activé le')).toBeVisible();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/26-faceid-compte.png`, fullPage: true });
+    await p.getByRole('button', { name: 'Se déconnecter' }).click();
+    const ring = p.getByRole('button', { name: "Utiliser Face ID ou l'empreinte" });
+    await expect(ring).toBeVisible();
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/27-faceid.png` });
+    // La personne n'est pas reconnue : rien ne s'ouvre, et le message dit quoi faire.
+    await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false });
+    await ring.click();
+    await expect(p.getByRole('alert')).toContainText("Rien n'a été reconnu");
+    await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true });
+    await ring.click();
+    // L'app rouvre la page quittée.
+    await expect(p.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
+    await expect(p.getByText('utilisé le')).toBeVisible();
     await go(p, 'Actions');
     const dialog = p.getByRole('dialog');
     await p.getByRole('button', { name: 'Nouvelle action' }).click();

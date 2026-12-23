@@ -5,7 +5,7 @@ export const fr = {
   },
   tagline: 'La prévention de votre entreprise, au même endroit.',
   login: {
-    title: 'Bienvenue', sub: 'Connectez-vous à votre espace', tab: 'Connexion', forgotSub: 'Un lien vous sera envoyé par e-mail.', submit: 'Se connecter', show: 'Afficher', hide: 'Masquer', shared: 'Ordinateur partagé : ne rien garder ici', forgot: 'Mot de passe oublié',
+    title: 'Bienvenue', sub: 'Connectez-vous à votre espace', subTouch: 'Par empreinte ou mot de passe', touch: "Utiliser Face ID ou l'empreinte", tab: 'Connexion', forgotSub: 'Un lien vous sera envoyé par e-mail.', submit: 'Se connecter', show: 'Afficher', hide: 'Masquer', shared: 'Ordinateur partagé : ne rien garder ici', forgot: 'Mot de passe oublié',
     codeTitle: 'Code de vérification', codeHelp: "Ouvrez votre application d'authentification et tapez le code à 6 chiffres. Vous pouvez aussi utiliser un code de secours.", code: 'Code', validate: 'Valider',
     forgotTitle: 'Mot de passe oublié', forgotSubmit: 'Recevoir un lien', sentTitle: 'Vérifiez vos e-mails', sent: "Si un compte existe pour cette adresse, un lien valable 30 minutes vient d'être envoyé.",
   },
@@ -38,6 +38,12 @@ export const fr = {
     look: 'Apparence', lookSub: "Votre logo et vos deux couleurs, pour tous les membres.", mainColor: 'Couleur principale', mainColorSub: 'Fonds, boutons, liens et PDF.', secondColor: 'Couleur secondaire', secondColorSub: 'Menu ouvert, raccourci principal, progression et personnes.', defaultColor: 'Couleur de base', autoColor: 'Choix automatique', invisible: 'Couleur trop proche du blanc ou du noir : elle se confondrait avec le fond.', custom: 'Autre couleur', tooLight: 'Couleur trop claire : le texte blanc serait illisible.', colors: { blue: 'Bleu', teal: 'Bleu canard', green: 'Vert', orange: 'Orange', red: 'Rouge', pink: 'Rose', violet: 'Violet', graphite: 'Graphite', yellow: 'Jaune', lime: 'Vert clair', turquoise: 'Turquoise' },
     prevention: 'Prévention', sector: 'Secteur', employees: 'Nombre de travailleurs', group: 'Groupe', groupHint: "À déterminer selon l'art. II.1-2 du Code : l'app ne le devine pas.", unknown: 'À compléter', consultation: 'Organe de concertation', consultations: { cppt: 'CPPT', union_delegation: 'Délégation syndicale', direct: 'Participation directe' }, sepp: 'Service externe (SEPP)',
     escalation: 'Remontée des retards', escalationHint: 'Nombre de jours de retard avant de prévenir le responsable. Vide : pas de remontée.',
+  },
+  passkey: {
+    title: 'Face ID ou empreinte', sub: 'Se connecter sans mot de passe ni code à 6 chiffres.', enable: "Activer Face ID ou l'empreinte", added: 'Face ID ou empreinte activé', removed: 'Accès retiré', remove: 'Retirer', removeOne: 'Retirer {{name}}',
+    created: 'activé le {{date}}', used: 'utilisé le {{date}}', confirm: "Tapez votre mot de passe, puis suivez l'appareil.", shared: "Pas d'activation possible sur un ordinateur partagé.",
+    unsupported: "Cet appareil ou ce navigateur ne propose ni Face ID, ni empreinte, ni équivalent.",
+    note: "Votre visage et votre empreinte ne quittent jamais l'appareil. Selon ses réglages, l'accès peut aussi servir sur vos autres appareils Apple ou Google. Changer votre mot de passe retire tous ces accès.",
   },
   bell: {
     title: 'Notifications', sub: 'Actions confiées, retards et échéances, signalés dans la clochette.', unread_one: 'Notifications : {{count}} non lue', unread_other: 'Notifications : {{count}} non lues', new: 'Non lue', empty: 'Rien de nouveau.', offline: 'Notifications indisponibles sans réseau.',
@@ -129,6 +135,8 @@ export const fr = {
   design: { title: 'Composants', sub: 'Page de travail : modifiez packages/ui-tokens/src/brand.ts et regardez ici.', radius: 'Arrondi', density: 'Densité' },
   errors: {
     invalid_credentials: 'Adresse ou mot de passe incorrect.', invalid_code: 'Code incorrect ou déjà utilisé.', too_many_attempts: "Trop d'essais. Attendez un peu avant de réessayer.", invalid_link: "Ce lien n'est plus valable.", invalid_password: 'Mot de passe actuel incorrect.', invalid_input: 'Vérifiez les champs remplis.', forbidden: "Votre rôle ne permet pas cette action.", not_found: "Élément introuvable. Il a peut-être été supprimé.", no_organization: "Votre compte n'a plus accès à aucune entreprise.",
+    passkey_none: "Rien n'a été reconnu. La première fois, tapez votre mot de passe, puis activez Face ID ou l'empreinte dans « Compte ».", passkey_refused: "Cet accès n'est plus valable. Tapez votre mot de passe, puis réactivez Face ID ou l'empreinte dans « Compte ».",
+    passkey_cancelled: "Activation interrompue. Rien n'a changé.", passkey_exists: 'Déjà activé sur cet appareil.', passkey_device: "Cet appareil n'a pas pu terminer. Utilisez votre mot de passe.", passkey_shared: "Pas d'activation possible sur un ordinateur partagé.", passkey_limit: 'Dix accès au maximum. Retirez-en un.',
     last_admin: "Il doit rester au moins un administrateur actif.", already_member: 'Cette personne est déjà membre.', already_active: 'Cette personne a déjà choisi son mot de passe.', invalid_sites: "Un des sites n'existe plus.", invalid_bce: 'Numéro BCE incorrect : vérifiez les chiffres.', invalid_image: 'Image illisible. Utilisez un PNG, un JPEG ou un WebP.', too_large: 'Fichier trop lourd : 2 Mo maximum.', unit_cycle: 'Une équipe ne peut pas dépendre de ses propres sous-équipes.', second_sipp: 'Il y a déjà un SIPP dans la hiérarchie.', root_unit: 'La direction reste tout en haut.', invalid_unit: 'Équipe introuvable.',
     push_unavailable: "Les notifications ne sont pas actives sur cet appareil.", push_failed: "Le service de notification de cet appareil n'a pas répondu. Réessayez dans un moment.",
     mail_not_ready: "Aucun serveur d'e-mail n'est réglé.", mail_test_failed: "Le serveur d'e-mail a refusé l'envoi. Vérifiez SMTP_URL et MAIL_FROM ; le détail est dans « docker compose logs api ».",

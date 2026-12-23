@@ -44,6 +44,11 @@ export const acceptSchema = tokenSchema.extend({ password: passwordSchema, fullN
 export const changePasswordSchema = z.object({ current: z.string().min(1).max(200), next: passwordSchema });
 export const codeBodySchema = z.object({ code: codeSchema });
 export const profileSchema = z.object({ fullName: text(120).min(1) });
+/** La réponse de l'appareil est contrôlée en entier par le serveur ; ici, seulement sa forme. */
+const credentialSchema = z.looseObject({ id: z.string().min(1).max(1400), rawId: z.string().max(1400), type: z.literal('public-key'), response: z.looseObject({ clientDataJSON: z.string().max(4000) }) });
+export const passkeyStartSchema = z.object({ password: z.string().min(1).max(200) });
+export const passkeyRegisterSchema = z.object({ response: credentialSchema });
+export const passkeyLoginSchema = z.object({ response: credentialSchema, sharedDevice: z.boolean().default(false) });
 export const myRemindersSchema = z.object({ reminders: z.boolean() });
 
 const postal = z.string().trim().regex(/^[1-9]\d{3}$/).or(z.literal('')).nullable().transform((v) => v || null);
@@ -154,6 +159,7 @@ export type OrgUnit = {
   managerUserId: string | null; managerName: string | null;
 };
 export type Teams = { units: OrgUnit[]; people: Person[]; escalateAfterDays: number | null };
+export type Passkey = { id: string; label: string; createdAt: string; lastUsedAt: string | null };
 export type Device = { id: string; label: string; lastSeenAt: string; shared: boolean; current: boolean };
 /** Lien à transmettre soi-même quand aucun serveur d'e-mail n'est configuré ; sinon null. */
 export type InviteResult = { userId: string; link: string | null };

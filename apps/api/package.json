@@ -15,6 +15,7 @@
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@node-rs/argon2": "^2.2.2",
     "@preveo/shared": "workspace:*",
+    "@simplewebauthn/server": "^14.2.1",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
     "nodemailer": "^10.6.10",

@@ -2,7 +2,7 @@ import {
   acceptSchema, changePasswordSchema, codeBodySchema, forgotSchema, loginSchema, type Device, type Me, myRemindersSchema, profileSchema, tokenSchema,
 } from '@preveo/shared';
 import { and, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { type Db, type Tx, withContext } from '../db/client.ts';
 import { authTokens, organizationMembers, sessions, users } from '../db/schema.ts';
@@ -12,6 +12,7 @@ import {
 } from '../lib/crypto.ts';
 import { AppError } from '../lib/errors.ts';
 import { Throttle } from '../lib/throttle.ts';
+import { forgetPasskeys, passkeyRoutes } from './passkeys.ts';
 
 const HOUR = 3_600_000;
 type User = typeof users.$inferSelect;
@@ -67,8 +68,21 @@ export function authRoutes(app: FastifyInstance, s: Services) {
   const revokeOthers = (tx: Db | Tx, userId: string, keep?: string) => tx.update(sessions).set({ revokedAt: new Date() })
     .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), keep ? ne(sessions.id, keep) : undefined));
 
-  /** Un nouveau mot de passe ferme aussi les accès donnés à une IA : c'est le geste fait quand on doute de son compte. */
+  /** Un nouveau mot de passe ferme aussi les accès donnés à une IA et les clés d'accès : c'est le geste fait quand on doute de son compte. */
   const revokeAi = (tx: Db | Tx, userId: string) => tx.execute(sql`update ai_connections set revoked_at = now() where user_id = ${userId} and revoked_at is null`);
+
+  /** « strong » : la personne vient de prouver plus que son mot de passe (code, Face ID ou empreinte). */
+  async function openSession(req: FastifyRequest, reply: FastifyReply, userId: string, { shared, strong }: { shared: boolean; strong: boolean }) {
+    const token = newToken();
+    const now = new Date();
+    await db.insert(sessions).values({
+      userId, tokenHash: sha256(token), clientKind: 'web', isSharedDevice: shared, mfaAt: strong ? now : null,
+      deviceLabel: deviceLabel(req.headers['user-agent']), expiresAt: new Date(now.getTime() + sessionLifetime(shared)),
+    });
+    await db.update(users).set({ lastLoginAt: now }).where(eq(users.id, userId));
+    setSessionCookie(reply, config, token, shared);
+  }
+  passkeyRoutes(app, s, { throttle, send, deviceLabel, openSession });
 
   app.post('/api/auth/login', strict, async (req, reply) => {
     const body = loginSchema.parse(req.body);
@@ -91,15 +105,7 @@ export function authRoutes(app: FastifyInstance, s: Services) {
       throttle.reset(`code:${user.id}`);
     }
     throttle.reset(`login:${email}`);
-    const token = newToken();
-    const now = new Date();
-    await db.insert(sessions).values({
-      userId: user.id, tokenHash: sha256(token), clientKind: 'web', isSharedDevice: body.sharedDevice,
-      mfaAt: user.totpEnabledAt ? now : null, deviceLabel: deviceLabel(req.headers['user-agent']),
-      expiresAt: new Date(now.getTime() + sessionLifetime(body.sharedDevice)),
-    });
-    await db.update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));
-    setSessionCookie(reply, config, token, body.sharedDevice);
+    await openSession(req, reply, user.id, { shared: body.sharedDevice, strong: Boolean(user.totpEnabledAt) });
     return { ok: true };
   });
 
@@ -145,6 +151,7 @@ export function authRoutes(app: FastifyInstance, s: Services) {
       await tx.update(users).set({ passwordHash, ...(row.token.purpose === 'invitation' && body.fullName ? { fullName: body.fullName } : {}) }).where(eq(users.id, row.user.id));
       await revokeOthers(tx, row.user.id);
       await revokeAi(tx, row.user.id);
+      await forgetPasskeys(tx, row.user.id);
     });
     return { ok: true };
   });
@@ -186,6 +193,7 @@ export function authRoutes(app: FastifyInstance, s: Services) {
       await tx.update(users).set({ passwordHash }).where(eq(users.id, session.user.id));
       await revokeOthers(tx, session.user.id, session.id);
       await revokeAi(tx, session.user.id);
+      await forgetPasskeys(tx, session.user.id);
     });
     return { ok: true };
   });

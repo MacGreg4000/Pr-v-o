@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Cover } from '../lib/Cover.tsx';
 import { api, RequestError } from '../lib/api.ts';
 import { useAction } from '../lib/hooks.ts';
+import { signInWithPasskey, usePasskeySupport } from '../lib/passkey.ts';
 import { useSession } from '../lib/session.tsx';
 
 export function PasswordField({ label, value, onChange, autoComplete, hint, autoFocus }: { label: string; value: string; onChange: (v: string) => void; autoComplete: string; hint?: string; autoFocus?: boolean }) {
@@ -27,6 +28,8 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [sharedDevice, setShared] = useState(false);
+  const passkeys = usePasskeySupport();
+  const touch = () => void run(async () => { await signInWithPasskey(sharedDevice); await refresh(); });
   const go = (s: typeof step) => { setStep(s); setCode(''); setError(null); };
 
   const signIn = (e: FormEvent) => {
@@ -51,10 +54,10 @@ export function Login() {
   );
 
   return (
-    <Cover busy={busy} tabs={tabs}>
+    <Cover busy={busy} tabs={tabs} touch={passkeys && step === 'password' && { label: t('login.touch'), onClick: touch }}>
       {step === 'password' && (
         <form className="stack" onSubmit={signIn}>
-          {heading(t('login.title'), t('login.sub'))}
+          {heading(t('login.title'), t(passkeys ? 'login.subTouch' : 'login.sub'))}
           {emailField}
           <div className="with-icon"><Icon name="lock" size={22} /><PasswordField label={t('common.password')} value={password} onChange={setPassword} autoComplete="current-password" /></div>
           <Checkbox label={t('login.shared')} checked={sharedDevice} onChange={setShared} />
