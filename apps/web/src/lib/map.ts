@@ -8,7 +8,8 @@ import { shortDate } from './format.ts';
  * Rien n'est saisi ici. Tout vient des fiches de l'appareil, donc des seuls sites ouverts à la personne.
  */
 export type MapState = 'late' | 'soon' | '';
-export type MapNode = { id: string; title: string; sub: string; icon: IconName; state: MapState; kids: string[]; /** Page de la fiche dans l'app. */ to?: string };
+export type Share = Record<'late' | 'soon' | 'ok', number>;
+export type MapNode = { id: string; title: string; sub: string; icon: IconName; state: MapState; kids: string[]; /** Fiches réunies par la bulle, par état. */ share?: Share; /** Page de la fiche dans l'app. */ to?: string };
 export type MapData = {
   day: string; companyName: string; sites: Site[]; teams: Teams | undefined; visits: Visit[]; findings: Finding[]; actions: Action[];
   types: InventoryType[]; items: InventoryItem[]; inspections: Inspection[]; lines: InspectionLine[]; controls: ControlRow[]; deadlines: Deadline[];
@@ -37,7 +38,10 @@ export function buildMap(d: MapData, t: TFunction): Map<string, MapNode> {
     const late = ids.filter((i) => state(i) === 'late').length, soon = ids.filter((i) => state(i) === 'soon').length;
     return late ? t('map.late', { count: late, total: ids.length }) : soon ? t('map.soon', { count: soon, total: ids.length }) : total;
   };
-  const group = (id: string, title: string, icon: IconName, ids: string[], total: string, to?: string, back: string[] = []) => add({ id, title, icon, sub: tally(ids, total), state: worst(ids), kids: [...sorted(ids), ...back], ...(to ? { to } : {}) });
+  const shareOf = (ids: string[]): Share => ({ late: ids.filter((i) => state(i) === 'late').length, soon: ids.filter((i) => state(i) === 'soon').length, ok: ids.filter((i) => !state(i)).length });
+  /** Somme de plusieurs bulles : chaque fiche n'y compte qu'une fois tant que les bulles ne se recoupent pas. */
+  const sum = (ids: string[]) => ids.reduce<Share>((n, i) => { const s = map.get(i)?.share; return s ? { late: n.late + s.late, soon: n.soon + s.soon, ok: n.ok + s.ok } : n; }, { late: 0, soon: 0, ok: 0 });
+  const group = (id: string, title: string, icon: IconName, ids: string[], total: string, to?: string, back: string[] = []) => add({ id, title, icon, sub: tally(ids, total), state: worst(ids), share: shareOf(ids), kids: [...sorted(ids), ...back], ...(to ? { to } : {}) });
 
   const site = (id: string | null) => `site:${id ?? ''}`, siteName = new Map(d.sites.map((s) => [s.id, s.name]));
   const person = (id: string | null) => `personne:${id ?? ''}`, people = new Map((d.teams?.people ?? []).map((p) => [p.userId, p.fullName]));
@@ -92,7 +96,7 @@ export function buildMap(d: MapData, t: TFunction): Map<string, MapNode> {
   }
   for (const x of d.deadlines) add({
     id: `echeance:${x.key}`, icon: 'calendar', title: x.label ?? t(`deadlines.types.${x.type}`), to: '/echeances', state: DUE[urgency(x.dueDate, d.day, x.reminderDays)],
-    sub: [x.dueDate ? `${t('deadlines.dueOn')} ${shortDate(x.dueDate)}` : t(`deadlines.missing.${x.missing ?? 'date'}`), siteName.get(x.siteId ?? '')].filter(Boolean).join(' · '), kids: [x.siteId ? site(x.siteId) : START],
+    sub: [siteName.get(x.siteId ?? ''), x.dueDate ? `${t('deadlines.dueOn')} ${shortDate(x.dueDate)}` : t(`deadlines.missing.${x.missing ?? 'date'}`)].filter(Boolean).join(' · '), kids: [x.siteId ? site(x.siteId) : START],
   });
 
   // La direction d'abord, puis par nom.
@@ -117,23 +121,23 @@ export function buildMap(d: MapData, t: TFunction): Map<string, MapNode> {
     if (actions.length) kids.push(group(`${key}:actions`, t('nav.actions'), 'action', actions, t('map.open', { count: actions.length }), id ? `/actions?site=${id}` : '/actions', back));
     const perType = groupBy(items, (i) => i.typeId);
     const kinds = enabled.filter((x) => perType(x.id).length).map((x) => { const ids = perType(x.id).map((i) => `element:${i.id}`); return group(`${key}:type:${x.id}`, x.label, 'inventory', ids, count(ids), `/inventaires/${x.id}`, [...back, `type:${x.id}`]); });
-    if (kinds.length) { kids.push(`${key}:inventaires`); add({ id: `${key}:inventaires`, icon: 'inventory', title: t('nav.inventory'), sub: count(items.map((i) => i.id)), state: worst(kinds), kids: [...sorted(kinds), ...back], to: '/inventaires' }); }
+    if (kinds.length) { kids.push(`${key}:inventaires`); add({ id: `${key}:inventaires`, icon: 'inventory', title: t('nav.inventory'), sub: count(items.map((i) => i.id)), state: worst(kinds), share: sum(kinds), kids: [...sorted(kinds), ...back], to: '/inventaires' }); }
     if (due.length) kids.push(group(`${key}:echeances`, t('nav.deadlines'), 'calendar', due, t('map.deadlines', { count: due.length }), '/echeances', back));
-    return add({ id: site(id), title, sub, icon, state: worst(kids), kids, ...(id ? { to: '/sites' } : {}) });
+    return add({ id: site(id), title, sub, icon, state: worst(kids), share: sum(kids), kids, ...(id ? { to: '/sites' } : {}) });
   };
   const siteIds = d.sites.map((s) => siteNode(s.id, s.name, [t(`sites.types.${s.siteType}`), s.city].filter(Boolean).join(' · '), s.siteType));
   const loose = siteNode(null, t('map.noSite'), t('map.noSiteSub'), 'autre');
 
   const ids = <T extends { id: string }>(kind: string, rows: T[]) => rows.map((r) => `${kind}:${r.id}`);
   const year = d.day.slice(0, 4), thisYear = visitsAll.filter((v) => isoDay(new Date(v.visitedAt)).startsWith(year)).length;
-  add({ id: 'sites', icon: 'site', title: t('nav.sites'), sub: t('map.sites', { count: siteIds.length }), state: worst(siteIds), kids: sorted(siteIds), to: '/sites' });
+  add({ id: 'sites', icon: 'site', title: t('nav.sites'), sub: t('map.sites', { count: siteIds.length }), state: worst(siteIds), share: shareOf(siteIds), kids: sorted(siteIds), to: '/sites' });
   add({ id: 'equipes', icon: 'teams', title: t('nav.teams'), sub: t('map.teams', { count: units.length }), state: '', kids: units.map((u) => unit(u.id)), to: '/equipes' });
   const visits = ids('visite', visitsAll), actions = ids('action', openActions), kinds = ids('type', enabled.filter((x) => itemsOf(x.id).length)), due = d.deadlines.map((x) => `echeance:${x.key}`);
   group('visites', t('nav.visits'), 'visit', visits, t('map.thisYear', { count: thisYear }), '/visites');
   group('actions', t('nav.actions'), 'action', actions, t('map.open', { count: actions.length }), '/actions');
-  add({ id: 'inventaires', icon: 'inventory', title: t('nav.inventory'), sub: count(live.map((i) => i.id)), state: worst(kinds), kids: sorted(kinds), to: '/inventaires' });
+  add({ id: 'inventaires', icon: 'inventory', title: t('nav.inventory'), sub: count(live.map((i) => i.id)), state: worst(kinds), share: sum(kinds), kids: sorted(kinds), to: '/inventaires' });
   group('echeances', t('nav.deadlines'), 'calendar', due, t('map.deadlines', { count: due.length }), '/echeances');
-  const start = (id: string, kids: string[], sub: string) => add({ id, icon: 'site', title: d.companyName, sub, state: '', kids });
+  const start = (id: string, kids: string[], sub: string) => add({ id, icon: 'site', title: d.companyName, sub, state: '', share: sum(['visites', 'actions', 'inventaires', 'echeances']), kids });
   start(START, ['sites', 'visites', 'actions', 'equipes', 'inventaires', 'echeances'], t('map.byDomain'));
   start(BY_SITE, [...sorted(siteIds), ...(map.get(loose)!.kids.length ? [loose] : [])], t('map.bySite'));
 
@@ -153,4 +157,19 @@ export function viewOf(map: Map<string, MapNode>, id: string, onlyTodo: boolean,
     const next = around(node).filter((k) => !seen.has(k.id));
     return { node, leaves: next.slice(0, next.length > 3 ? 2 : 3), more: next.length > 3 ? next.length - 2 : 0 };
   }) };
+}
+
+/** Répartition montrée à côté de la carte : les fiches réunies par la bulle, sinon ses liens directs. */
+export const shareAt = (map: Map<string, MapNode>, n: MapNode): Share => n.share ?? n.kids.reduce<Share>((s, k) => { const x = map.get(k)!.state || 'ok'; return { ...s, [x]: s[x] + 1 }; }, { late: 0, soon: 0, ok: 0 });
+/** Fiches à traiter les plus proches de la bulle, les retards d'abord. Les regroupements ne comptent pas : on veut la fiche elle-même. */
+export function urgentAt(map: Map<string, MapNode>, from: MapNode, max = 5): MapNode[] {
+  const seen = new Set([from.id]), found: MapNode[] = [];
+  let ring = [from];
+  for (let depth = 0; depth < 3 && ring.length && found.length < max; depth++) {
+    const next: MapNode[] = [];
+    // Depuis une fiche, on ne remonte pas vers son site : on finirait par lister toute l'entreprise.
+    for (const n of ring) if (depth === 0 || n.share) for (const k of n.kids) { const c = map.get(k)!; if (seen.has(k) || (depth === 0 && !from.share && c.share)) continue; seen.add(k); next.push(c); if (!c.share && c.state) found.push(c); }
+    ring = next;
+  }
+  return found.sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, max);
 }

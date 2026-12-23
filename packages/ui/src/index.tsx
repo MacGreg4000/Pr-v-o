@@ -7,6 +7,8 @@ const PATHS = {
   members: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 4a4 4 0 0 1 0 7M18 15a6 6 0 0 1 4 5v1',
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6',
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 4l13 8-13 8z',
   down: 'M6 9l6 6 6-6',
   export: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   close: 'M6 6l12 12M18 6L6 18',
