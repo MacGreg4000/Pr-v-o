@@ -147,13 +147,15 @@ export function buildMap(d: MapData, t: TFunction): Map<string, MapNode> {
 }
 
 export type MapBranch = { node: MapNode; leaves: MapNode[]; more: number };
-export type MapView = { center: MapNode; branches: MapBranch[]; more: number };
+/** `from` : rang de la première branche montrée, parmi `total`. */
+export type MapView = { center: MapNode; branches: MapBranch[]; from: number; total: number };
 /** Ce qu'on voit autour d'une bulle : ses liens, puis trois liens au plus pour chacun. */
-export function viewOf(map: Map<string, MapNode>, id: string, onlyTodo: boolean, shown: number): MapView {
+export function viewOf(map: Map<string, MapNode>, id: string, onlyTodo: boolean, page: number, perPage: number): MapView {
   const center = map.get(id) ?? map.get(START)!;
   const around = (n: MapNode) => n.kids.map((k) => map.get(k)!).filter((k) => !onlyTodo || k.state);
   const all = around(center), seen = new Set([center.id, ...center.kids, START]);
-  return { center, more: Math.max(0, all.length - shown), branches: all.slice(0, shown).map((node) => {
+  const from = Math.min(page, Math.max(0, Math.ceil(all.length / perPage) - 1)) * perPage;
+  return { center, from, total: all.length, branches: all.slice(from, from + perPage).map((node) => {
     const next = around(node).filter((k) => !seen.has(k.id));
     return { node, leaves: next.slice(0, next.length > 3 ? 2 : 3), more: next.length > 3 ? next.length - 2 : 0 };
   }) };

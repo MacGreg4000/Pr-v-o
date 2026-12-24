@@ -328,7 +328,9 @@ ol.rows .line .field { flex: 1 1 220px; }
 .orb-label.right { left: calc(100% + 4px); top: 50%; transform: translateY(-50%); text-align: left; }
 .narrow .orb-label { max-width: 112px; }
 .narrow .orb-label strong { font-size: 13px; }
-.orb:hover, .orb:focus-visible { z-index: 2; outline: 3px solid var(--ring); outline-offset: 3px; }
+/* Un nom ne cache jamais une petite bulle voisine. */
+.orb.leaf { z-index: 2; }
+.orb:hover, .orb:focus-visible { z-index: 3; outline: 3px solid var(--ring); outline-offset: 3px; }
 .map-center { position: absolute; transform: translate(-50%, -50%); width: 194px; height: 194px; display: grid; gap: 3px; align-content: center; justify-items: center; padding: 18px; text-align: center; border-radius: 50%; border: 6px solid var(--pop); background: var(--gradient-text); color: var(--on-brand); box-shadow: var(--shadow-accent); }
 .map-center h2 { display: grid; justify-items: center; gap: 6px; max-width: 100%; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; border-radius: var(--radius-s); }
 .map-center p { max-height: 2.6em; overflow: hidden; font-size: 12px; line-height: 1.3; }

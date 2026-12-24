@@ -543,5 +543,42 @@ test('de la première connexion aux exports', async ({ browser }) => {
     await noOverflow(page);
     await shot(page, '21-import-telephone');
   });
+  await test.step('carte : beaucoup de fiches, toutes reliées au même site', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const sent = await page.evaluate(async () => {
+      const sites = await (await fetch('/api/sites')).json(), list = Array.isArray(sites) ? sites : sites.sites, siteId = list.find((x: { name: string }) => x.name.includes('Écluse')).id;
+      const mutations = Array.from({ length: 10 }, (_, i) => ({ id: crypto.randomUUID(), entity: 'actions', rowId: crypto.randomUUID(), base: null, op: 'write', changes: { siteId, title: `Action en nombre ${i + 1}` } }));
+      const r = await (await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId: crypto.randomUUID(), mutations }) })).json();
+      return r.results.map((x: { status: string }) => x.status);
+    });
+    expect(sent).toEqual(Array(10).fill('ok'));
+    await page.reload();
+    await go(page, 'Carte');
+    const near = page.locator('.orb:not(.leaf)'), sites = page.locator('.orb.leaf', { hasText: 'Écluse' });
+    await expect(near.filter({ hasText: /^Actions/ })).toContainText('11');
+    const start = await page.locator('.orb').count();
+    /** Bulles qui se chevauchent, une fois arrivées à leur place. */
+    const crowded = async () => { await page.waitForTimeout(1100); return near.evaluateAll((all) => { const b = all.map((x) => x.getBoundingClientRect()); return b.flatMap((x, i) => b.slice(i + 1).filter((y) => Math.hypot(x.x - y.x, x.y - y.y) < x.width)).length; }); };
+    await near.filter({ hasText: /^Actions/ }).click();
+    await expect(near).toHaveCount(8);
+    // Le même site est au bout de chaque branche : une bulle par branche, chacune à sa place.
+    const linked = await sites.count();
+    expect(linked).toBeGreaterThan(5);
+    // Le mouvement mène chaque bulle à sa place, sans saut à l'arrivée.
+    const jumps = await page.locator('[data-spot]').evaluateAll((all) => all.filter((x) => { const a = x.getAnimations()[0]?.effect as KeyframeEffect | undefined, end = a?.getKeyframes().at(-1); return end && (end.left !== (x as HTMLElement).style.left || end.top !== (x as HTMLElement).style.top); }).length);
+    expect(jumps).toBe(0);
+    expect(await crowded()).toBe(0);
+    expect(new Set(await sites.evaluateAll((all) => all.map((x) => { const b = x.getBoundingClientRect(); return `${Math.round(b.x)} ${Math.round(b.y)}`; }))).size).toBe(linked);
+    await page.getByRole('button', { name: 'Suivantes' }).click();
+    await expect(page.getByText('9 à 11 sur 11')).toBeVisible();
+    await expect(near).toHaveCount(3);
+    expect(await crowded()).toBe(0);
+    await noOverflow(page);
+    await shot(page, '35-carte-pages');
+    await page.getByRole('button', { name: 'Précédentes' }).click();
+    await expect(near).toHaveCount(8);
+    await page.getByRole('button', { name: 'Par domaine' }).click();
+    await expect(page.locator('.orb')).toHaveCount(start);
+  });
   expect(problems).toEqual([]);
 });

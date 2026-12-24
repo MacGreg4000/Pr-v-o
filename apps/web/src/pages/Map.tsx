@@ -34,8 +34,9 @@ export default function CompanyMap() {
   const depth = (useLocation().state as { depth?: number } | null)?.depth ?? 0;
   const id = params.get('centre') ?? START;
   const [onlyTodo, setOnlyTodo] = useState(false);
-  const [extra, setExtra] = useState({ id, shown: PER_VIEW });
-  const shown = extra.id === id ? extra.shown : PER_VIEW;
+  // Une orbite ne porte que huit bulles sans les serrer : au-delà, on tourne les pages.
+  const [turned, setTurned] = useState({ id, page: 0 });
+  const page = turned.id === id ? turned.page : 0;
   const wide = useWide();
   const [still, setStill] = useState(() => { try { return localStorage.getItem(PAUSE) === '1'; } catch { return false; } });
   const pause = () => { try { localStorage.setItem(PAUSE, still ? '0' : '1'); } catch { /* le choix vaut pour cette visite */ } setStill(!still); };
@@ -48,7 +49,7 @@ export default function CompanyMap() {
   // Le clavier et le lecteur d'écran suivent la bulle qui passe au centre.
   useEffect(() => { if (first.current) first.current = false; else center.current?.focus({ preventScroll: true }); }, [id]);
   if (!map) return <p className="muted">{t('common.loading')}</p>;
-  const view = viewOf(map, id, onlyTodo, shown), at = view.center.id;
+  const view = viewOf(map, id, onlyTodo, page, PER_VIEW), at = view.center.id, current = view.from / PER_VIEW, others = view.total - view.branches.length;
   const open = (to: string) => navigate(to === START ? '/carte' : `/carte?centre=${encodeURIComponent(to)}`, { state: { depth: depth + 1 } });
 
   const pdf = () => run(async () => {
@@ -56,7 +57,7 @@ export default function CompanyMap() {
     const doc = {
       identity: identity(company!, await logoData(company!, me)), title: t('map.title'), subtitle: [at === START || at === BY_SITE ? null : view.center.title, onlyTodo && t('map.todo'), longDate(today()), `${t('exports.by')} ${me.user.fullName}`].filter(Boolean).join(' · '),
       center: box(view.center), branches: view.branches.map((b) => ({ ...box(b.node), leaves: b.leaves.map(box), more: b.more ? t('map.more', { count: b.more }) : null })),
-      legend: [{ label: t('map.stateLate'), tone: TONE.late }, { label: t('map.stateSoon'), tone: TONE.soon }, { label: t('map.stateOk'), tone: TONE[''] }], note: view.more ? t('map.notShown', { count: view.more }) : null, empty: t('map.nothing'),
+      legend: [{ label: t('map.stateLate'), tone: TONE.late }, { label: t('map.stateSoon'), tone: TONE.soon }, { label: t('map.stateOk'), tone: TONE[''] }], note: others ? t('map.notShown', { count: others }) : null, empty: t('map.nothing'),
     };
     await api('POST', '/exports', { list: 'map', format: 'pdf' });
     const [{ toMapPdf }, { fileName }] = await Promise.all([import('@preveo/exports/map'), import('@preveo/exports')]);
@@ -82,7 +83,7 @@ export default function CompanyMap() {
           <button type="button" aria-pressed={at === START} onClick={() => at !== START && open(START)}>{t('map.byDomain')}</button>
           <button type="button" aria-pressed={at === BY_SITE} onClick={() => at !== BY_SITE && open(BY_SITE)}>{t('map.bySite')}</button>
         </div>
-        <div className="segmented"><button type="button" aria-pressed={onlyTodo} onClick={() => setOnlyTodo(!onlyTodo)}>{t('map.todo')}</button></div>
+        <div className="segmented"><button type="button" aria-pressed={onlyTodo} onClick={() => { setOnlyTodo(!onlyTodo); setTurned({ id, page: 0 }); }}>{t('map.todo')}</button></div>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       <Panel>
@@ -92,7 +93,11 @@ export default function CompanyMap() {
           <Figures share={/^(personne|equipe)/.test(at) ? null : shareAt(map, view.center)} urgent={urgentAt(map, view.center)} open={open} />
         </div>
         {!view.branches.length && <p className="muted center-text" role="status">{onlyTodo ? t('map.nothing') : t('map.noLink')}</p>}
-        {view.more > 0 && <div className="row center-row"><Button onClick={() => setExtra({ id, shown: shown + PER_VIEW })}>{t('map.showMore', { count: Math.min(PER_VIEW, view.more) })}</Button></div>}
+        {view.total > PER_VIEW && <div className="row center-row">
+          <Button icon="back" disabled={current === 0} onClick={() => setTurned({ id, page: current - 1 })}>{t('map.previous')}</Button>
+          <span className="muted" role="status">{t('map.range', { from: view.from + 1, to: view.from + view.branches.length, total: view.total })}</span>
+          <Button disabled={view.from + PER_VIEW >= view.total} onClick={() => setTurned({ id, page: current + 1 })}>{t('map.next')}<Icon name="arrow" size={18} /></Button>
+        </div>}
         <p className="map-legend">{(['late', 'soon', ''] as const).map((s) => <span key={s}><span className={`dot ${s ? DOT[s] : 'success'}`} aria-hidden="true" />{t(s === 'late' ? 'map.stateLate' : s === 'soon' ? 'map.stateSoon' : 'map.stateOk')}</span>)}</p>
       </Panel>
     </>
@@ -113,9 +118,10 @@ function Bubble({ node, leaf, style, onOpen }: { node: MapNode; leaf?: boolean; 
 }
 
 /** Dessin en unités fixes ; la page le met à l'échelle. */
-const STAGE = { wide: { w: 1100, h: 800, near: [225, 190], far: [392, 312] }, narrow: { w: 360, h: 500, near: [128, 182], far: [0, 0] } } as const;
+const STAGE = { wide: { w: 1100, h: 880, near: [225, 192], far: [392, 352] }, narrow: { w: 360, h: 500, near: [128, 182], far: [0, 0] } } as const;
 type Side = 'top' | 'bottom' | 'left' | 'right';
-type Spot = { key: string; x: number; y: number; side: Side; node?: MapNode; more?: { count: number; of: MapNode } ; leaf: boolean };
+/** `id` : la fiche. `key` : la bulle ; une même fiche peut être au bout de plusieurs branches. */
+type Spot = { key: string; id: string; x: number; y: number; side: Side; node?: MapNode; more?: { count: number; of: MapNode } ; leaf: boolean };
 type Way = { key: string; d: string; owner: string; state: MapState; far: boolean };
 
 /** Place les bulles en orbite. Chaque branche reçoit une part du cercle selon ce qu'elle porte. */
@@ -128,15 +134,15 @@ function orbit(view: MapView, narrow: boolean) {
   view.branches.forEach((b, i) => {
     const part = (rows[i]! / total) * 2 * Math.PI, angle = turn + part / 2, p = at(angle, near), start = at(angle, near, 0.4), sin = Math.sin(angle);
     turn += part;
-    spots.push({ key: b.node.id, ...p, node: b.node, leaf: false, side: sin < -0.45 && !narrow ? 'top' : 'bottom' });
+    spots.push({ key: b.node.id, id: b.node.id, ...p, node: b.node, leaf: false, side: sin < -0.45 && !narrow ? 'top' : 'bottom' });
     ways.push({ key: b.node.id, owner: b.node.id, state: b.node.state, far: false, d: `M${start.x} ${start.y}L${p.x} ${p.y}` });
     if (narrow) return;
-    const ends: Pick<Spot, 'key' | 'node' | 'more'>[] = [...b.leaves.map((node) => ({ key: node.id, node })), ...(b.more ? [{ key: `${b.node.id}+`, more: { count: b.more, of: b.node } }] : [])];
+    const ends: Pick<Spot, 'id' | 'node' | 'more'>[] = [...b.leaves.map((node) => ({ id: node.id, node })), ...(b.more ? [{ id: `${b.node.id}+`, more: { count: b.more, of: b.node } }] : [])];
     const step = Math.min(part / ends.length, 0.36);
     ends.forEach((e, j) => {
       const a = angle + (j - (ends.length - 1) / 2) * step, q = at(a, far), cos = Math.cos(a), c1 = at(angle, far, 0.8), c2 = at(a, far, 0.74);
-      spots.push({ ...e, ...q, leaf: true, side: Math.abs(cos) > 0.56 ? (cos > 0 ? 'right' : 'left') : Math.sin(a) < 0 ? 'top' : 'bottom' });
-      ways.push({ key: `${b.node.id}>${e.key}`, owner: b.node.id, state: e.node?.state ?? '', far: true, d: `M${p.x} ${p.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${q.x} ${q.y}` });
+      spots.push({ ...e, key: `${b.node.id}>${e.id}`, ...q, leaf: true, side: Math.abs(cos) > 0.56 ? (cos > 0 ? 'right' : 'left') : Math.sin(a) < 0 ? 'top' : 'bottom' });
+      ways.push({ key: `${b.node.id}>${e.id}`, owner: b.node.id, state: e.node?.state ?? '', far: true, d: `M${p.x} ${p.y}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${q.x} ${q.y}` });
     });
   });
   return { w, h, spots, ways, near, far };
@@ -159,7 +165,7 @@ function Orbit({ view, middle, open, narrow, still }: Part & { narrow: boolean; 
   const { w, h, spots, ways, near, far } = orbit(view, narrow);
   // Places en parts du dessin : elles restent justes quand on passe de l'ordinateur au téléphone.
   const stage = useRef<HTMLDivElement>(null), before = useRef(new Map<string, { x: number; y: number }>());
-  const id = view.center.id, places = JSON.stringify(spots.map((s) => [s.key, s.x, s.y]));
+  const id = view.center.id, places = JSON.stringify(spots.map((s) => [s.id, s.x, s.y]));
   useLayoutEffect(() => {
     const now = new Map<string, { x: number; y: number }>([[id, { x: 0.5, y: 0.5 }]]);
     for (const [key, x, y] of JSON.parse(places) as [string, number, number][]) now.set(key, { x: x / w, y: y / h });
@@ -168,17 +174,17 @@ function Orbit({ view, middle, open, narrow, still }: Part & { narrow: boolean; 
     if (calm()) return;
     const pct = (p: { x: number; y: number }) => ({ left: `${p.x * 100}%`, top: `${p.y * 100}%` });
     stage.current?.querySelectorAll<HTMLElement>('[data-spot]').forEach((el, i) => {
-      const key = el.dataset.spot!, to = now.get(key), was = old.get(key);
-      if (!to) return;
+      // Chaque bulle va à sa propre place, même quand sa fiche en a plusieurs.
+      const was = old.get(el.dataset.spot!), to = { left: el.style.left, top: el.style.top };
       // Une nouvelle bulle sort du centre ; une bulle déjà là glisse.
-      el.animate([{ ...pct(was ?? { x: 0.5, y: 0.5 }), ...(was ? {} : { opacity: 0, scale: 0.3 }) }, { ...pct(to), opacity: 1, scale: 1 }], { duration: 620, delay: was ? 0 : Math.min(i * 16, 260), easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      el.animate([{ ...pct(was ?? { x: 0.5, y: 0.5 }), ...(was ? {} : { opacity: 0, scale: 0.3 }) }, { ...to, opacity: 1, scale: 1 }], { duration: 620, delay: was ? 0 : Math.min(i * 16, 260), easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
     });
   }, [id, places, w, h]);
   const place = (s: { x: number; y: number }): CSSProperties => ({ left: `${(s.x / w) * 100}%`, top: `${(s.y / h) * 100}%` });
   const item = (s: Spot) => {
-    const owner = s.more?.of.id ?? s.key;
+    const owner = s.more?.of.id ?? s.id;
     return (
-      <li key={s.key} data-spot={s.key} style={place(s)}>
+      <li key={s.key} data-spot={s.id} style={place(s)}>
         <button type="button" className={`orb ${s.leaf ? 'leaf' : ''} ${s.node?.state ?? 'more'}`} onClick={() => open(owner)} onPointerEnter={() => setOver(owner)} onPointerLeave={() => setOver('')} onFocus={() => setOver(owner)} onBlur={() => setOver('')}
           title={s.node ? [s.node.title, s.node.sub].filter(Boolean).join('\n') : undefined}>
           {s.node && <Ring node={s.node} />}
